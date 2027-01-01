@@ -27,7 +27,7 @@ import { paths } from "@/config/paths"
 import { ordenServidor } from "@/features/gestion-estudiantil/commons/utils/orden-servidor"
 import { toObservadorFilters, useAnotacionesQuery } from "@/features/gestion-estudiantil/observador/api/query/use-anotaciones-query"
 import { useResponsablesObservadorQuery } from "@/features/gestion-estudiantil/observador/api/query/use-opciones-observador-query"
-import { useCodigosAnotacionQuery } from "@/features/gestion-estudiantil/observador/api/query/use-codigos-anotacion-query"
+import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { useOpcionesCascada } from "@/features/gestion-estudiantil/commons/hooks/use-opciones-cascada"
 import { type Opcion } from "@/features/gestion-estudiantil/commons/utils/opcion"
 import { useConsumoAccess } from "@/features/gestion-estudiantil/prevencion/api/use-consumo-access"
@@ -81,7 +81,8 @@ function ObservadorContent() {
   const { notify } = useNotify()
 
   const opciones = useOpcionesCascada(borrador.sede, borrador.jornada, borrador.establecimiento)
-  const codigos = useCodigosAnotacionQuery(opciones.establecimientoId)
+  const tipos = useCatalogo("TIPO_COMPORTAMIENTO")
+  const situaciones = useCatalogo("TIPO_SITUACION")
 
   const queryFilters = toObservadorFilters(search, filtros)
   const { data, isPending, isError, error, refetch } = useAnotacionesQuery({
@@ -99,15 +100,14 @@ function ObservadorContent() {
   })
   const responsables = unicas((responsablesQuery.data ?? []).map((r) => [r.fk_tfuncionario, r.nombre]))
 
-  const lista = codigos.data ?? []
   const opcionesFiltros = {
     establecimientos: opciones.establecimientoOpciones,
     sedes: opciones.sedeOpciones,
     jornadas: opciones.jornadaOpciones,
     grupos: opciones.grupoOpciones,
     periodos: opciones.periodoOpciones,
-    tipos: unicas(lista.map((c) => [c.fk_tlv_tipo, c.tipo_nombre])),
-    situaciones: unicas(lista.map((c) => [c.fk_tlv_situacion, c.situacion_nombre])),
+    tipos: tipos.map((t) => ({ value: t.value, label: t.label })),
+    situaciones: situaciones.map((t) => ({ value: t.value, label: t.label })),
     responsables,
   }
 

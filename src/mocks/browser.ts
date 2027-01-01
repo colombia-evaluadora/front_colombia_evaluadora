@@ -1,5 +1,6 @@
 import { getResponse, http, HttpResponse } from "msw"
 import { setupWorker } from "msw/browser"
+import { crearFiltro } from "@/mocks/candidatos"
 import { handlers } from "@/mocks/handlers"
 import { hashString } from "@/lib/offline/content-hash"
 
@@ -97,11 +98,14 @@ function etagMatches(header: string | null, etag: string): boolean {
   return header.split(",").some((v) => strip(v) === strip(etag) || v.trim() === "*")
 }
 
-const etagHandler = http.all("/api/*", async ({ request }) => {
-  const method = request.method.toUpperCase()
-  if (method !== "GET" && !(method === "POST" && !request.headers.has("Idempotency-Key"))) return
-  const response = await getResponse(handlers, request)
+const candidatos = crearFiltro(handlers)
+
+const dominioHandler = http.all("*", async ({ request }) => {
+  const response = await getResponse(candidatos(request), request)
   if (!response) return
+  const method = request.method.toUpperCase()
+  const esLectura = method === "GET" || (method === "POST" && !request.headers.has("Idempotency-Key"))
+  if (!esLectura || !new URL(request.url).pathname.startsWith("/api/")) return response
   const type = response.headers.get("content-type") ?? ""
   // Passthrough, streams (SSE), binarios y errores: tal cual.
   if (response.status !== 200 || !type.includes("json") || response.headers.has("x-msw-intention")) return response
@@ -115,4 +119,4 @@ const etagHandler = http.all("/api/*", async ({ request }) => {
   return new HttpResponse(body, { status: 200, headers })
 })
 
-export const worker = setupWorker(...faultHandlers, etagHandler, ...handlers)
+export const worker = setupWorker(...faultHandlers, dominioHandler)

@@ -53,8 +53,6 @@ export interface GuardarInformeInput {
   grupoId: number
   /** Un solo período por llamada: consolidar es un acto puntual. */
   periodoId: number
-  /** Vacío = todo el grupo. */
-  matriculas?: number[]
 }
 
 async function guardarInforme(
@@ -63,7 +61,6 @@ async function guardarInforme(
   const rows = await evalCol.postWriteRows<DetalleRow>("/informes/guardar", {
     FK_TGRUPO: input.grupoId,
     FK_TPERIODO_EVALUACION: input.periodoId,
-    MATRICULAS: input.matriculas?.length ? input.matriculas : null,
   })
   return rows.map(toConsolidacion)
 }

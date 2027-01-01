@@ -17,7 +17,7 @@ export function etiquetaMatricula(m: HistorialAcademicoMatricula): string {
     .join(" · ")
 }
 
-/** Fila de la tabla de observaciones: el backend no da asignatura, así que se muestran como «General». */
+/** Fila de la tabla de observaciones: una por área definida y, como «General», la transversal. */
 export interface FilaObservacion {
   id: string
   asignatura: string
@@ -30,13 +30,25 @@ export function filasObservaciones(
   periodos: HistorialAcademicoObservacion[],
   final: { observacion: string | null; sin_registro: boolean } | null | undefined,
 ): FilaObservacion[] {
-  const filas: FilaObservacion[] = periodos.map((p) => ({
-    id: String(p.fk_tperiodo_evaluacion),
-    asignatura: "General",
-    periodo: p.periodo,
-    observacion: p.observacion ?? "",
-    sinRegistro: p.sin_registro,
-  }))
+  const filas: FilaObservacion[] = periodos.flatMap((p) => {
+    const porArea = (p.areas ?? []).map((a) => ({
+      id: `${p.fk_tperiodo_evaluacion}-${a.fk_tasignatura}`,
+      asignatura: a.asignatura,
+      periodo: p.periodo,
+      observacion: a.observacion,
+      sinRegistro: false,
+    }))
+    // Sin transversal y con áreas definidas, el período no está «sin registro».
+    if (p.sin_registro && porArea.length > 0) return porArea
+    const general = {
+      id: String(p.fk_tperiodo_evaluacion),
+      asignatura: "General",
+      periodo: p.periodo,
+      observacion: p.observacion ?? "",
+      sinRegistro: p.sin_registro,
+    }
+    return [general, ...porArea]
+  })
   if (final) {
     filas.push({
       id: PERIODO_FINAL,

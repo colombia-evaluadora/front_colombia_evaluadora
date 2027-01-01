@@ -1,7 +1,7 @@
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { SparkleIcon } from "@/components/ui/icons"
+import { ArrowSquareOutIcon, SparkleIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
 
@@ -30,8 +30,19 @@ function TarjetaActividad({ registro }: { registro: RegistroFormativo }) {
         {fecha && <span className="text-xs text-muted-foreground">{fecha}</span>}
       </div>
       {registro.observacion && <p className="text-sm whitespace-pre-line">{registro.observacion}</p>}
-      {registro.archivos.length > 0 && (
+      {(registro.archivos.length > 0 || registro.enlace) && (
         <div className="flex flex-wrap gap-x-3">
+          {registro.enlace && (
+            <Button
+              variant="link"
+              size="sm"
+              nativeButton={false}
+              render={<a href={registro.enlace} target="_blank" rel="noopener noreferrer" />}
+            >
+              <ArrowSquareOutIcon data-icon="inline-start" />
+              Abrir enlace
+            </Button>
+          )}
           {registro.archivos.map((archivoId, i) => (
             <AdjuntoEnlace key={archivoId} archivoId={archivoId} numero={i + 1} />
           ))}

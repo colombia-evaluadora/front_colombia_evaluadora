@@ -47,6 +47,39 @@ function gruposDeAgenda(actividades: AgendaActividadDto[], clases: AgendaClaseDt
   )
 }
 
+/**
+ * Regla 95: un nivel por referente de las actividades. Las clases no traen referente: se ocultan las de un
+ * grupo y área que las actividades ubican en otro nivel.
+ */
+export function porNivel(actividades: AgendaActividadDto[], clases: AgendaClaseDto[], elegido: number | undefined) {
+  const porReferente = new Map<number, { nombre: string; rotulo: string }>()
+  const deClase = new Map<string, number>()
+  for (const a of actividades) {
+    const referente = a.fk_treferente_curricular
+    if (referente == null) continue
+    porReferente.set(referente, { nombre: a.nivel ?? "", rotulo: a.rotulo_ejecucion ?? "" })
+    deClase.set(`${a.fk_tgrupo}:${a.fk_tasignatura}`, referente)
+  }
+  const niveles = [...porReferente].map(([id, v]) => ({ id, nombre: v.nombre }))
+  const tabs = [...porReferente].map(([id, v]) => ({
+    rotulo: v.rotulo,
+    referenteId: id,
+    grados: [],
+    asignaturas: [],
+    gradoIds: [],
+    pares: [],
+  }))
+  const nivelId = niveles.length > 1 && niveles.some((n) => n.id === elegido) ? elegido : undefined
+  return {
+    niveles,
+    tabs,
+    nivelId,
+    actividadesDelNivel: nivelId == null ? actividades : actividades.filter((a) => a.fk_treferente_curricular === nivelId),
+    clasesDelNivel:
+      nivelId == null ? clases : clases.filter((c) => (deClase.get(`${c.fk_tgrupo}:${c.fk_tasignatura}`) ?? nivelId) === nivelId),
+  }
+}
+
 /** Lo que la agenda añade al calendario del Planeador: quién es el Responsable, el período efectivo y si aún carga. */
 export interface SeguimientoAgendaDatos extends PlaneadorCalendarioDatos {
   docenteNombre: string
@@ -57,7 +90,11 @@ export interface SeguimientoAgendaDatos extends PlaneadorCalendarioDatos {
 }
 
 /** Misma forma que `usePlaneadorCalendarioDatos`, con los datos de la agenda de un Responsable de enseñanza. */
-export function useSeguimientoAgendaDatos(funcionario: number, vista: PlaneadorCalendarioVista): SeguimientoAgendaDatos {
+export function useSeguimientoAgendaDatos(
+  funcionario: number,
+  vista: PlaneadorCalendarioVista,
+  nivelElegido?: number,
+): SeguimientoAgendaDatos {
   const { grupoId, asignaturaId, periodoId } = vista.filtros
   const params = { funcionario, ...acotarRangoAgenda(vista.rango.desde, vista.rango.hasta), periodo: periodoId }
   const actividadesQuery = useSeguimientoAgendaActividadesQuery(params)
@@ -67,28 +104,30 @@ export function useSeguimientoAgendaDatos(funcionario: number, vista: PlaneadorC
   const actividadesRaw = actividadesQuery.data ?? SIN_FILAS
   const clasesRaw = clasesQuery.data ?? SIN_FILAS
   const filtro = { grupoId, asignaturaId }
-  const actividades = filtrarAgenda(actividadesRaw, filtro)
+  const { niveles, tabs, actividadesDelNivel, clasesDelNivel, nivelId } = porNivel(actividadesRaw, clasesRaw, nivelElegido)
+  const actividades = filtrarAgenda(actividadesDelNivel, filtro)
   const areas = areasDeAgenda([...actividadesRaw, ...clasesRaw])
 
   return {
-    tabs: [],
+    tabs,
     // El calendario toma las opciones del filtro «Área» de las pestañas visibles: una sola con las áreas de la agenda.
     tabsVisibles: [{ rotulo: "", referenteId: null, grados: [], asignaturas: areas, gradoIds: [], pares: [] }],
     tabActiva: undefined,
-    nivelId: undefined,
+    nivelId,
     sede: undefined,
     pares: undefined,
     unidadTabs: undefined,
     rotulosUnidadPlural: "",
+    rotuloArea: "Asignatura",
     rotuloUnidad: "",
     errorTabs: null,
     errores: [actividadesQuery.error, clasesQuery.error, resumenQuery.error],
-    niveles: [],
+    niveles,
     referentes: [],
-    hayVariosNiveles: false,
+    hayVariosNiveles: niveles.length > 1,
     conteos: toConteos(resumenQuery.data),
     actividades: actividades.map(toActividadAgenda),
-    clases: clasesDeAgenda(filtrarAgenda(clasesRaw, filtro)),
+    clases: clasesDeAgenda(filtrarAgenda(clasesDelNivel, filtro)),
     diasInhabiles: diasInhabilesDeAgenda(clasesRaw),
     grupos: gruposDeAgenda(actividadesRaw, clasesRaw),
     rotulosPlural: pluralComunDeAgenda(actividades.map((a) => a.rotulo_ejecucion)) ?? "",

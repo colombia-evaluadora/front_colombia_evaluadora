@@ -74,7 +74,7 @@ function useDebounced(valor: string, ms = 600) {
 /** Se identifica por el número, sin importar el tipo (Regla 3). `null` si no existe. */
 export function useEstudianteExistenteQuery(documento: string) {
   const doc = useDebounced(documento.trim())
-  return useQuery({
+  const { data } = useQuery({
     queryKey: matriculaKeys.estudianteExistente(doc),
     queryFn: async (): Promise<EstudianteExistente | null> => {
       const rows = await evalCol.getRows<Row>(
@@ -120,4 +120,6 @@ export function useEstudianteExistenteQuery(documento: string) {
     enabled: doc.length >= 5,
     staleTime: 60_000,
   })
+  // Mientras se espera la última tecla, el resultado es del documento anterior: no se entrega.
+  return { data: doc === documento.trim() ? data : undefined }
 }

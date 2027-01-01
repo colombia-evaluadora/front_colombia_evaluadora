@@ -101,7 +101,7 @@ export function createColumns(options: EmployeeColumnsOptions): ColumnDef<Funcio
     {
       accessorKey: "documentNumber",
       id: "document",
-      meta: { label: "Documento" },
+      meta: { label: "Documento", prioridad: "baja" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Documento" />,
       cell: ({ row }) => (
         <span className="whitespace-nowrap tabular-nums">
@@ -118,7 +118,7 @@ export function createColumns(options: EmployeeColumnsOptions): ColumnDef<Funcio
       header: ({ column }) => <DataTableColumnHeader column={column} title="Nombre" />,
       cell: ({ row }) => (
         <div className="flex min-w-0 flex-col items-start gap-1">
-          <span className="truncate">{row.original.name}</span>
+          <span className="whitespace-normal">{row.original.name}</span>
           {row.original.isSupport ? (
             <Badge variant="outline" color="neutral">
               Usuario de soporte
@@ -133,12 +133,12 @@ export function createColumns(options: EmployeeColumnsOptions): ColumnDef<Funcio
       id: "roles",
       meta: { label: "Roles" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Roles" />,
-      cell: ({ row }) => <div className="max-w-xs">{row.original.roles.join(", ") || "—"}</div>,
+      cell: ({ row }) => <div className="max-w-xs min-w-36 whitespace-normal">{row.original.roles.join(", ") || "—"}</div>,
     },
     {
       accessorKey: "designations",
       id: "designations",
-      meta: { label: "Designaciones" },
+      meta: { label: "Designaciones", prioridad: "baja" },
       enableSorting: false,
       header: ({ column }) => <DataTableColumnHeader column={column} title="Designaciones" />,
       cell: ({ row }) => (

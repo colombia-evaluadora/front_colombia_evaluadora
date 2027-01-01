@@ -20,8 +20,11 @@ import { evaluadorRectoresFormSchema, superiorJerarquicoFormSchema } from "@/fea
 import type { CicloRectores, EvaluacionRector } from "@/features/evaluacion-desempeno/api/types"
 import { CampoSoloLectura } from "@/features/evaluacion-desempeno/components/campos"
 import { PieFormulario } from "@/features/evaluacion-desempeno/components/ciclos/dialogos-ciclo"
+import { avisoAsignacion, pendienteDeEvaluador } from "@/features/evaluacion-desempeno/lib/rectores"
 
 const TODOS = { buscar: "", estado: "" as const, evaluador: null, page: 0, pageSize: 500 }
+
+const SIN_PENDIENTES = "No hay rectores pendientes de evaluador. Para cambiarlo, use «Reasignar evaluador» en la fila del rector."
 
 /** Mensajes de error de un campo propio montado con `form.Field` (los registrados ya lo hacen solos). */
 const errores = (es: unknown[]) => es.map((e) => (typeof e === "string" ? { message: e } : (e as { message: string })))
@@ -61,7 +64,8 @@ export function DialogEvaluadorRectores({
         { cicloId: ciclo.id, ...value },
         {
           onSuccess: ({ actualizadas }) => {
-            notify(actualizadas === 1 ? "Evaluador de rectores asignado." : `Evaluador asignado a ${actualizadas} rectores.`, { variant: "success" })
+            const { mensaje, variant } = avisoAsignacion(actualizadas, (value.asignarPor === "GRUPO" ? value.establecimientos : value.evaluaciones).length)
+            notify(mensaje, { variant })
             onClose()
           },
         },
@@ -70,7 +74,7 @@ export function DialogEvaluadorRectores({
   const valores = useStore(form.store, (s) => s.values)
   const intentos = useStore(form.store, (s) => s.submissionAttempts)
   const cambios = JSON.stringify(valores) !== JSON.stringify(inicial)
-  const filas = (rectores.data?.rows ?? []).filter((r) => r.estado !== "EXCLUIDA" && r.estado !== "ANULADA")
+  const filas = (rectores.data?.rows ?? []).filter(pendienteDeEvaluador)
   const cerrar = () => !asignar.isPending && onClose()
 
   return (
@@ -125,9 +129,9 @@ export function DialogEvaluadorRectores({
                       value={f.state.value}
                       onChange={(v) => f.handleChange(v)}
                       placeholder="Seleccione"
-                      emptyMessage="No hay rectores en el ciclo."
+                      emptyMessage={SIN_PENDIENTES}
                     />
-                    {invalido ? <FieldError errors={errores(f.state.meta.errors)} /> : <FieldDescription>Se asigna a los rectores de estos establecimientos.</FieldDescription>}
+                    {invalido ? <FieldError errors={errores(f.state.meta.errors)} /> : <FieldDescription>Solo los establecimientos cuyo rector no tiene evaluador.</FieldDescription>}
                   </Field>
                 )
               }}
@@ -147,9 +151,9 @@ export function DialogEvaluadorRectores({
                       value={f.state.value}
                       onChange={(v) => f.handleChange(v)}
                       placeholder="Seleccione"
-                      emptyMessage="No hay rectores en el ciclo."
+                      emptyMessage={SIN_PENDIENTES}
                     />
-                    {invalido ? <FieldError errors={errores(f.state.meta.errors)} /> : null}
+                    {invalido ? <FieldError errors={errores(f.state.meta.errors)} /> : <FieldDescription>Solo los rectores sin evaluador.</FieldDescription>}
                   </Field>
                 )
               }}

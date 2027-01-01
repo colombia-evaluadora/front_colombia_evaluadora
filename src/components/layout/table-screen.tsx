@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { NoticeOutlet } from "@/components/notice/notice-context"
 import { ArrowLeftIcon } from "@/components/ui/icons"
@@ -63,9 +63,55 @@ function TableScreen({ children, className }: { children: ReactNode; className?:
  * (`border-b-0`) y así el encuentro con el cuerpo no muestra las dos líneas de
  * 1px, una de cada superficie, que se veían como una costura en el medio.
  */
+/** Si el encabezado ya está pegado arriba (el contenido pasa por debajo): su borde superior llega a la barra de la app. */
+function useEncabezadoFijo() {
+  const ref = useRef<HTMLElement>(null)
+  const [fijo, setFijo] = useState(false)
+  // Con muchos filtros (celular) taparía la lista: por encima de media pantalla se desplaza con el contenido.
+  const [muyAlto, setMuyAlto] = useState(false)
+  useEffect(() => {
+    const medir = () => {
+      const el = ref.current
+      if (el) setMuyAlto(el.offsetHeight > window.innerHeight / 2)
+      // 56 px = la barra superior de la app (`top-14`); +1 por redondeos del navegador.
+      if (el) setFijo(el.getBoundingClientRect().top <= 57 && (document.scrollingElement?.scrollTop ?? 0) + (el.parentElement?.scrollTop ?? 0) > 0)
+    }
+    medir()
+    // El alto del encabezado queda en `--alto-encabezado-pantalla` para lo que se fije debajo (columna de Avisos del Inicio).
+    const el = ref.current
+    const pantalla = el?.parentElement
+    const alto = new ResizeObserver(() => {
+      pantalla?.style.setProperty("--alto-encabezado-pantalla", `${el?.offsetHeight ?? 0}px`)
+      medir()
+    })
+    if (el) alto.observe(el)
+    // En captura: el desplazamiento puede ser de la ventana o de un contenedor propio.
+    document.addEventListener("scroll", medir, { capture: true, passive: true })
+    window.addEventListener("resize", medir)
+    return () => {
+      alto.disconnect()
+      pantalla?.style.removeProperty("--alto-encabezado-pantalla")
+      document.removeEventListener("scroll", medir, { capture: true })
+      window.removeEventListener("resize", medir)
+    }
+  }, [])
+  return { ref, fijo, muyAlto }
+}
+
 function TableScreenHeader({ children, className }: { children: ReactNode; className?: string }) {
+  const { ref, fijo, muyAlto } = useEncabezadoFijo()
   return (
-    <header data-slot="table-screen-header" className={cn("sticky top-14 z-20 bg-sidebar", className)}>
+    <header
+      ref={ref}
+      data-slot="table-screen-header"
+      data-fijo={(fijo && !muyAlto) || undefined}
+      className={cn(
+        // Pegado arriba, una sombra suave bajo el encabezado separa lo que pasa por debajo.
+        "sticky top-14 z-20 bg-sidebar transition-shadow data-fijo:shadow-[0_8px_12px_-8px_rgb(0_0_0/0.25)]",
+        muyAlto && "static",
+        className,
+      )}
+    >
       {/* Sin barra de herramientas el encabezado es solo el título, que ya
           cierra con su propio `border-b`: ahí el `hr` daba línea doble, así que
           se esconde cuando no hay `TableScreenToolbar` dentro. */}
@@ -155,10 +201,10 @@ function TableScreenTitle({
               )}
               <span aria-hidden="true">›</span>
             </span>
-            <h1 className="font-heading min-w-0 text-xl font-bold [overflow-wrap:anywhere] md:text-2xl">{children}</h1>
+            <h1 className="font-heading min-w-0 text-lg font-bold [overflow-wrap:anywhere]">{children}</h1>
           </div>
         ) : (
-          <h1 className="font-heading truncate text-xl font-bold md:text-2xl">{children}</h1>
+          <h1 className="font-heading min-w-0 text-lg font-bold [overflow-wrap:anywhere] md:truncate">{children}</h1>
         )}
         {/* Texto: una línea truncada. Un nodo (p. ej. el botón «Volver a …», de 40px)
             va sin truncar: el overflow oculto del texto lo recortaba por arriba y abajo. */}
@@ -179,7 +225,7 @@ function TableScreenTitle({
  */
 function TableScreenTabs({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("border-b border-border px-(--screen-spacing) pt-4", className)}>
+    <div className={cn("border-b border-border px-(--screen-spacing) pt-4 [--tabs-fondo:var(--color-card)]", className)}>
       {children}
     </div>
   )
@@ -213,7 +259,7 @@ function TableScreenToolbar({ children, className }: { children: ReactNode; clas
  * fila no se partía y el primario quedaba cortado fuera de la pantalla.
  */
 function TableScreenActions({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("ml-auto flex max-w-full flex-wrap items-center justify-end gap-2", className)}>{children}</div>
+  return <div className={cn("ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 max-md:ml-0 max-md:justify-start", className)}>{children}</div>
 }
 
 /**

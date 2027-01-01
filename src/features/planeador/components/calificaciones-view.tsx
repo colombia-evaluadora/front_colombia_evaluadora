@@ -55,6 +55,7 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
   const formativa = esActividadFormativa(actividad)
   const actividadSinComenzar = actividad.fechaInicio > todayDateOnly()
   const [guardandoId, setGuardandoId] = useState<number | null>(null)
+  const [asistenciaPendiente, setAsistenciaPendiente] = useState<AsistenciaActividadInput | null>(null)
   const [adaptacionDe, setAdaptacionDe] = useState<CalificacionEstudiante | null>(null)
   const [participacionesDe, setParticipacionesDe] = useState<CalificacionEstudiante | null>(null)
   const { data: instrumento } = useInstrumentoActividadQuery(formativa ? undefined : actividad.id)
@@ -86,14 +87,23 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
 
   /** Asistencia de UN estudiante en esta actividad (Regla 73): no toca la
    *  Vista Asistencias. La excusa se adjunta allá; acá solo se refleja. */
-  async function guardarAsistencia(pkTactividadEstudiante: number, tipo: AsistenciaActividadInput["tipo"]) {
+  async function guardarAsistencia(
+    pkTactividadEstudiante: number,
+    tipo: AsistenciaActividadInput["tipo"],
+    motivo?: string,
+  ) {
     if (actividadSinComenzar) return
+    // Con el periodo No calificable el cambio va a aprobación y exige motivo.
+    if (periodoCerrado && !motivo) {
+      setAsistenciaPendiente({ pkTactividadEstudiante, tipo })
+      return
+    }
     setGuardandoId(pkTactividadEstudiante)
     try {
-      await marcarAsistencia.mutateAsync({ pkTactividadEstudiante, tipo })
+      await marcarAsistencia.mutateAsync({ pkTactividadEstudiante, tipo, motivo })
       // Se espera la recarga para que el select ya muestre el valor nuevo.
       await queryClient.invalidateQueries({ queryKey: planeadorKeys.actividad.calificaciones(actividad.id) })
-      notify("Asistencia registrada.")
+      notify(motivo ? "Corrección enviada a aprobación del Supervisor de sede." : "Asistencia registrada.")
     } catch (error) {
       notify(getErrorMessage(error), { variant: "error" })
     } finally {
@@ -123,7 +133,7 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
   if (calificaciones.length === 0) {
     return (
       <div className="text-muted-foreground px-6 py-12 text-center text-sm">
-        Esta actividad todavía no tiene estudiantes asignados.
+        Todavía no hay estudiantes asignados.
       </div>
     )
   }
@@ -199,7 +209,10 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
         enviando={estado.guardando}
         descripcion={
           <p>
-            El {resumen?.periodoNombre ?? "periodo"} ya está No calificable. La corrección de{" "}
+            {periodoCerrado
+              ? `El ${resumen?.periodoNombre ?? "periodo"} ya está No calificable.`
+              : "Esta recuperación ya fue revisada por el Supervisor de sede."}{" "}
+            La corrección de{" "}
             {estado.pendiente ? `${estado.pendiente.estudiante.nombres} ${estado.pendiente.estudiante.apellidos}`.trim() : ""} en el
             estado del resultado ({etiquetaEstadoResultado(estado.pendiente?.estudiante.estadoResultado)} →{" "}
             {etiquetaEstadoResultado(estado.pendiente?.estado)}) necesita la aprobación del Supervisor de sede. Mientras tanto, sigue
@@ -208,6 +221,22 @@ export function CalificacionesView({ actividad }: CalificacionesViewProps) {
         }
         onEnviar={estado.confirmar}
         onCancelar={estado.cancelar}
+      />
+      <DialogCorregirResultado
+        open={asistenciaPendiente != null}
+        enviando={marcarAsistencia.isPending}
+        descripcion={
+          <p>
+            El {resumen?.periodoNombre ?? "periodo"} ya está No calificable. El cambio de asistencia necesita la aprobación
+            del Supervisor de sede. Mientras tanto, sigue vigente el valor anterior.
+          </p>
+        }
+        onEnviar={(motivo) => {
+          const p = asistenciaPendiente
+          setAsistenciaPendiente(null)
+          if (p) void guardarAsistencia(p.pkTactividadEstudiante, p.tipo, motivo)
+        }}
+        onCancelar={() => setAsistenciaPendiente(null)}
       />
       <DialogAdaptacionEstudiante
         open={adaptacionDe != null}

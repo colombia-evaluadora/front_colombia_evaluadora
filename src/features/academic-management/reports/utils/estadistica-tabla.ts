@@ -1,5 +1,6 @@
 import type {
   FilaTablaEstadistica,
+  FilaTransicion,
   NodoEstadistica,
   TramoDistribucion,
 } from "@/features/academic-management/reports/api/types/estadistica"
@@ -28,6 +29,27 @@ export function formatoPromedio(fila: Pick<FilaTablaEstadistica, "promedio" | "e
 }
 
 export const formatoPorcentaje = (valor: number | null): string => (valor == null ? "—" : `${porcentaje.format(valor)} %`)
+
+/** Promedio de un extremo de la transición; con escala no numérica, en % como en el reporte. */
+export function formatoPromedioTransicion(fila: FilaTransicion, extremo: "inicial" | "final"): string {
+  const [nota, pct] =
+    extremo === "inicial" ? [fila.promedioInicial, fila.promedioInicialPct] : [fila.promedioFinal, fila.promedioFinalPct]
+  if (fila.esNumerico && nota != null) return numero.format(nota)
+  return formatoPorcentaje(pct)
+}
+
+/** Cabeceras de la transición: nombran el período si todos los grupos comparan los mismos; si no, primero y último. */
+export function cabecerasTransicion(filas: FilaTransicion[], abreviar: (nombre: string) => string, dosPeriodos: boolean) {
+  const comun = (nombres: string[]) => (new Set(nombres).size === 1 ? abreviar(nombres[0]) : null)
+  const inicial = comun(filas.map((f) => f.periodoInicial))
+  const final = comun(filas.map((f) => f.periodoFinal))
+  return {
+    promedioInicial: inicial ? `Promedio ${inicial}` : "Prom. primer período",
+    promedioFinal: final ? `Promedio ${final}` : "Prom. último período",
+    // Con más de dos períodos la cuenta suma varios pares y ya no es la del primero.
+    noAprobatorios: dosPeriodos && inicial ? `No aprob. en ${inicial}` : "No aprobatorios",
+  }
+}
 
 export const formatoEntero = (valor: number): string => entero.format(valor)
 

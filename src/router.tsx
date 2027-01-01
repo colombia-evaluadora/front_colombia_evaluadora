@@ -117,8 +117,6 @@ import { bitacoraSearchSchema } from "@/features/bitacora/api/schema"
 import { BITACORA_MODULOS, BITACORA_MODULO_SLUG, moduloDeSlug } from "@/features/bitacora/api/types/bitacora"
 import { criteriosPrioridadSearchSchema } from "@/features/administration/criterios-prioridad/api/schema"
 import { superadministradoresSearchSchema } from "@/features/administration/superadministradores/api/schema"
-import { administradoresSearchSchema } from "@/features/administration/administradores-territoriales/api/schema"
-import { supervisoresSearchSchema } from "@/features/administration/supervisores-territoriales/api/schema"
 import { chatSearchSchema } from "@/features/comunicaciones/chat/api/schema"
 import { comunicadosSearchSchema } from "@/features/comunicaciones/comunicados/api/schema"
 import { comunicadosTerritorialSearchSchema } from "@/features/comunicaciones/territorial/api/schema"
@@ -275,38 +273,6 @@ const SuperadministradorEditarPage = lazyRouteComponent(
 const SuperadministradorDetallePage = lazyRouteComponent(
   () => import("@/features/administration/superadministradores/pages/superadministrador-form-page"),
   "SuperadministradorDetallePage"
-)
-const SupervisoresTerritorialesPage = lazyRouteComponent(
-  () => import("@/features/administration/supervisores-territoriales/pages/supervisores-territoriales-page"),
-  "SupervisoresTerritorialesPage"
-)
-const SupervisorNuevoPage = lazyRouteComponent(
-  () => import("@/features/administration/supervisores-territoriales/pages/supervisor-form-page"),
-  "SupervisorNuevoPage"
-)
-const SupervisorEditarPage = lazyRouteComponent(
-  () => import("@/features/administration/supervisores-territoriales/pages/supervisor-form-page"),
-  "SupervisorEditarPage"
-)
-const SupervisorDetallePage = lazyRouteComponent(
-  () => import("@/features/administration/supervisores-territoriales/pages/supervisor-form-page"),
-  "SupervisorDetallePage"
-)
-const AdministradoresTerritorialesPage = lazyRouteComponent(
-  () => import("@/features/administration/administradores-territoriales/pages/administradores-territoriales-page"),
-  "AdministradoresTerritorialesPage"
-)
-const AdministradorNuevoPage = lazyRouteComponent(
-  () => import("@/features/administration/administradores-territoriales/pages/administrador-form-page"),
-  "AdministradorNuevoPage"
-)
-const AdministradorEditarPage = lazyRouteComponent(
-  () => import("@/features/administration/administradores-territoriales/pages/administrador-form-page"),
-  "AdministradorEditarPage"
-)
-const AdministradorDetallePage = lazyRouteComponent(
-  () => import("@/features/administration/administradores-territoriales/pages/administrador-form-page"),
-  "AdministradorDetallePage"
 )
 const CriteriosPrioridadPage = lazyRouteComponent(
   () => import("@/features/administration/criterios-prioridad/pages/criterios-prioridad-page"),
@@ -1475,80 +1441,6 @@ export const superadministradorDetalleRoute = createRoute({
     breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores", to: paths.app.superadministradores.getHref() }, { label: "Administrador" }],
   },
   component: SuperadministradorDetallePage,
-})
-
-export const supervisoresTerritorialesRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.supervisoresTerritoriales.path,
-  validateSearch: supervisoresSearchSchema,
-  staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Supervisores territoriales" }],
-  },
-  component: SupervisoresTerritorialesPage,
-})
-
-export const supervisorNuevoRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.supervisorNuevo.path,
-  staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Supervisores territoriales", to: paths.app.supervisoresTerritoriales.getHref() }, { label: "Nuevo supervisor territorial" }],
-  },
-  component: SupervisorNuevoPage,
-})
-
-export const supervisorEditarRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.supervisorEditar.path,
-  staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Supervisores territoriales", to: paths.app.supervisoresTerritoriales.getHref() }, { label: "Modificar supervisor territorial" }],
-  },
-  component: SupervisorEditarPage,
-})
-
-export const supervisorDetalleRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.supervisorDetalle.path,
-  staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Supervisores territoriales", to: paths.app.supervisoresTerritoriales.getHref() }, { label: "Supervisor territorial" }],
-  },
-  component: SupervisorDetallePage,
-})
-
-export const administradoresTerritorialesRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.administradoresTerritoriales.path,
-  validateSearch: administradoresSearchSchema,
-  staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales" }],
-  },
-  component: AdministradoresTerritorialesPage,
-})
-
-export const administradorNuevoRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.administradorNuevo.path,
-  staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales", to: paths.app.administradoresTerritoriales.getHref() }, { label: "Nuevo administrador territorial" }],
-  },
-  component: AdministradorNuevoPage,
-})
-
-export const administradorEditarRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.administradorEditar.path,
-  staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales", to: paths.app.administradoresTerritoriales.getHref() }, { label: "Modificar administrador territorial" }],
-  },
-  component: AdministradorEditarPage,
-})
-
-export const administradorDetalleRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: paths.app.administradorDetalle.path,
-  staticData: {
-    breadcrumb: [ADMINISTRACION_CRUMB, { label: "Administradores territoriales", to: paths.app.administradoresTerritoriales.getHref() }, { label: "Administrador territorial" }],
-  },
-  component: AdministradorDetallePage,
 })
 
 export const criteriosPrioridadRoute = createRoute({
@@ -3726,6 +3618,13 @@ const MisDispositivosPage = lazyRouteComponent(
 // se llega desde el menú de la cuenta. Solo en línea.
 const AYUDA_CRUMB = { label: "Ayuda", to: paths.app.ayuda.getHref() }
 
+export const evidenciaRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: paths.app.evidencia.path,
+  staticData: { breadcrumb: [{ label: "Evidencia" }] },
+  component: lazyRouteComponent(() => import("@/features/evidencia/pages/evidencia-page"), "EvidenciaPage"),
+})
+
 export const ayudaRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: paths.app.ayuda.path,
@@ -4078,14 +3977,6 @@ const routeTree = rootRoute.addChildren([
     superadministradorNuevoRoute,
     superadministradorEditarRoute,
     superadministradorDetalleRoute,
-    supervisoresTerritorialesRoute,
-    supervisorNuevoRoute,
-    supervisorEditarRoute,
-    supervisorDetalleRoute,
-    administradoresTerritorialesRoute,
-    administradorNuevoRoute,
-    administradorEditarRoute,
-    administradorDetalleRoute,
     parametrosEdadRoute,
     licenciaRoute,
     parametrosInclusionRoute,
@@ -4272,6 +4163,7 @@ const routeTree = rootRoute.addChildren([
     portalComunicadosRoute,
     portalMensajesRoute,
     portalMisProcesosRoute,
+    evidenciaRoute,
     ayudaRoute,
     ayudaModuloRoute,
     ayudaArticuloRoute,

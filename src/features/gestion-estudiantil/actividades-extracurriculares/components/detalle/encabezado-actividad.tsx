@@ -41,7 +41,7 @@ export function EncabezadoActividad({ actividad: a, onVolver, onModificar, onEst
                   id: "estado",
                   label: a.esta_activa ? "Inactivar" : "Activar",
                   icon: a.esta_activa ? <ProhibitIcon /> : <CheckCircleIcon />,
-                  disabled: !a.puede_editar,
+                  disabled: !a.puede_cambiar_estado,
                   onSelect: onEstado,
                 },
               ]}

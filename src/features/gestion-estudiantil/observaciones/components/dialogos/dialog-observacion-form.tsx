@@ -107,7 +107,21 @@ export function DialogNuevaObservacion({ onClose }: Props) {
 /** Modificar: el mismo formulario con el grupo y el destinatario fijos; cambian Fecha, Título y Observación. */
 export function DialogModificarObservacion({ observacion, onClose }: Props & { observacion: ObservacionRow }) {
   const detalle = useObservacionQuery(observacion.pk)
-  if (!detalle.data) return null
+  if (!detalle.data)
+    return (
+      <DialogoOperacionShell
+        sinCampos
+        titulo="Modificar observación"
+        className="sm:max-w-3xl"
+        onClose={onClose}
+        error={detalle.error}
+        pending={false}
+        cancelarLabel="Cerrar"
+        confirmar={{ label: "Guardar", icon: <CheckIcon data-icon="inline-start" />, onClick: () => {}, disabled: true }}
+      >
+        {!detalle.isError && <Skeleton className="h-64 w-full" />}
+      </DialogoOperacionShell>
+    )
   return (
     <ModalFormulario
       modo={{ modo: "modificar", detalle: detalle.data }}

@@ -65,6 +65,7 @@ export const OPCIONES_ESTADISTICA = [
   ),
   opcion("PERIODO_EVALUACION", 201, "Período 1", 1, null, { abreviacion: "PE1" }, 301),
   opcion("PERIODO_EVALUACION", 202, "Período 2", 2, null, { abreviacion: "PE2" }, 301),
+  opcion("PERIODO_EVALUACION", 203, "Período 3", 3, null, { abreviacion: "PE3" }, 301),
   opcion("PERIODO_EVALUACION", -1, "Informe final", 999, null, { exclusivo: true }),
   opcion("GRUPO", 501, "6°A", 1, null, CONTEXTO_GRUPO, 6),
   opcion("GRUPO", 502, "6°B", 2, null, CONTEXTO_GRUPO, 6),

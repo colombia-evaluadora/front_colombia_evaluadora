@@ -167,7 +167,7 @@ export const columns: ColumnDef<AcademicPeriod>[] = [
   {
     id: "cycle",
     accessorKey: "cycle",
-    meta: { label: "Ciclo" },
+    meta: { label: "Ciclo", prioridad: "baja" },
     header: ({ column }) => <DataTableColumnHeader column={column} title="Ciclo" className="justify-center" />,
     cell: ({ row }) => <span className="block text-center tabular-nums">{row.original.cycle ?? "—"}</span>,
   },

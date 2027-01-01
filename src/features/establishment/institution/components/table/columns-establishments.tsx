@@ -7,7 +7,7 @@ import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { Badge } from "@/components/ui/badge"
 import { EyeIcon, PencilIcon } from "@/components/ui/icons"
 import { DataTableColumnHeader } from "@/components/data-table"
-import { toSentenceCase } from "@/lib/utils"
+import { nombrePropio } from "@/lib/utils"
 import { paths } from "@/config/paths"
 
 import type { Establishment } from "@/features/establishment/institution/api/types/establishment"
@@ -52,7 +52,14 @@ export const columns: ColumnDef<Establishment>[] = [
       <DataTableColumnHeader column={column} title="Nombre del establecimiento" />
     ),
     cell: ({ row }) => (
-      <p className="font-bold">{toSentenceCase(row.original.name)}</p>
+      <div className="flex flex-col items-start gap-1">
+        <p className="font-bold">{nombrePropio(row.original.name)}</p>
+        {row.original.dePrueba ? (
+          <Badge variant="soft" color="info">
+            De prueba
+          </Badge>
+        ) : null}
+      </div>
     ),
   },
   {
@@ -66,7 +73,7 @@ export const columns: ColumnDef<Establishment>[] = [
   {
     accessorKey: "nit",
     id: "nit",
-    meta: { label: "NIT" },
+    meta: { label: "NIT", prioridad: "baja" },
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="NIT" />
     ),
@@ -80,14 +87,14 @@ export const columns: ColumnDef<Establishment>[] = [
     ),
     cell: ({ row }) => (
       <div className="whitespace-normal [overflow-wrap:anywhere]" title={`${row.original.municipality} (${row.original.department})`}>
-        {toSentenceCase(row.original.municipality)}
+        {nombrePropio(row.original.municipality)}
       </div>
     ),
   },
   {
     accessorKey: "sector",
     id: "sector",
-    meta: { label: "Sector" },
+    meta: { label: "Sector", prioridad: "baja" },
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Sector" />
     ),
@@ -109,7 +116,7 @@ export const columns: ColumnDef<Establishment>[] = [
     ),
     cell: ({ row }) =>
       row.original.rector ? (
-        <div className="whitespace-normal [overflow-wrap:anywhere]">{toSentenceCase(row.original.rector)}</div>
+        <div className="whitespace-normal [overflow-wrap:anywhere]">{nombrePropio(row.original.rector)}</div>
       ) : (
         <span className="text-muted-foreground">Sin administrador</span>
       ),

@@ -1,6 +1,8 @@
 "use no memo"
 
-import { useCallback, useMemo, useState } from "react"
+import { recordarNivel } from "@/features/planeador/lib/nivel-recordado"
+import { useAuth } from "@/features/auth/hooks/use-auth"
+import { useEffect, useCallback, useMemo, useState } from "react"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
@@ -24,6 +26,8 @@ import { useDataTable } from "@/hooks/use-data-table"
 import { TablePaginationProvider, useTablePagination } from "@/hooks/use-table-pagination"
 
 import { useUnidadesQuery } from "@/features/planeador/api/query/use-unidades-query"
+import { useUnidadOpcionesCrearQuery } from "@/features/planeador/api/query/use-unidad-opciones-query"
+import { filtraPorGradoYArea, opcionesDeSecuencias } from "@/features/planeador/lib/filtros-secuencia"
 import { useUnidadesTabsQuery } from "@/features/planeador/api/query/use-unidades-tabs-query"
 import { useActividadesTabsQuery } from "@/features/planeador/api/query/use-actividades-tabs-query"
 import { ROTULO_ACTIVIDAD_FALLBACK } from "@/features/planeador/api/query/use-rotulo-actividad-query"
@@ -32,6 +36,7 @@ import { DialogExportUnidades } from "@/features/planeador/components/dialogs/di
 import { SearchPlaneador } from "@/features/planeador/components/search/search-planeador"
 import { PlaneadorPestanas } from "@/features/planeador/components/planeador-pestanas"
 import { PlaneadorSelectorNivel } from "@/features/planeador/components/planeador-selector-nivel"
+import { rotuloCompuesto } from "@/features/planeador/lib/rotulos-compuestos"
 import { usePlaneadorNiveles } from "@/features/planeador/hooks/use-planeador-niveles"
 import { ROTULO_UNIDAD_FALLBACK } from "@/features/planeador/lib/unidad-instrumento-label"
 import { armarPestanas, searchDeActividades, searchDeSecuencias, type PestanaPlaneador } from "@/features/planeador/lib/planeador-pestana"
@@ -64,9 +69,13 @@ export function PlaneadorUnidadesPage() {
 }
 
 function PlaneadorUnidadesPageContent() {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const search = useSearch({ from: planeadorUnidadesRoute.id })
-  const { puedeCrear, soloLectura } = usePlaneadorSoloLectura()
+  const { puedeCrear: conPermisoCrear, soloLectura, planea } = usePlaneadorSoloLectura()
+  // §13: sin carga donde crear, «+ Agregar» no sale.
+  const { data: opcionesCrear } = useUnidadOpcionesCrearQuery(conPermisoCrear)
+  const puedeCrear = conPermisoCrear && (opcionesCrear == null || opcionesCrear.length > 0)
   // Con outbox, crear/editar unidades funciona sin red.
   const soloEnLinea = useOfflineWritable()
   // Los hooks de consulta leen el alcance (sede/año/jornada/docente) de la URL.
@@ -77,7 +86,11 @@ function PlaneadorUnidadesPageContent() {
   const { filters, applyFilters, clearAllFilters, activeFilterCount } = useUnidadesFilters()
 
   const { data: instrumentoOptions = [] } = useInstrumentoFiltroOptions()
-  const { data: unidadesResult, isPending, isError, error, refetch } = useUnidadesQuery()
+  // Sede y Jornada del docente filtran en el backend; Grado y Área, sobre el listado.
+  const { data: unidadesResult, isPending, isError, error, refetch } = useUnidadesQuery({
+    sede: search.sedeDocente,
+    jornada: search.jornadaDocente,
+  })
   const unidades = unidadesResult?.rows
 
   // El nivel elegido acota a los grados de su referente; un `?instrumento=` viejo resuelve a su nivel.
@@ -94,13 +107,16 @@ function PlaneadorUnidadesPageContent() {
   const tabActiva =
     referenteElegido != null ? unidadTabs.find((t) => t.referenteId === referenteElegido) : undefined
 
+  // Sin pestaña elegida, la de la carga del usuario: la que se ve marcada, no la primera del alcance.
+  const tabResuelta =
+    tabActiva ?? unidadTabs.find((t) => t.referenteId === niveles.tabActiva?.referenteId) ?? unidadTabs[0]
   // El rótulo varía por referente ("Unidad temática"/"Proyecto pedagógico").
-  const rotuloUnidad = tabActiva?.instrumento ?? unidadTabs[0]?.instrumento ?? ROTULO_UNIDAD_FALLBACK
+  const rotuloUnidad = tabResuelta?.instrumento ?? ROTULO_UNIDAD_FALLBACK
   const tabLabel = rotuloUnidad.toLowerCase()
   const tabLabelPlural = pluralizarRotulo(tabLabel)
   const exportarLabel = `Exportar ${tabLabelPlural} filtrad${terminacionRotulo(rotuloUnidad)}s`
   // Viaja al crear para acotar Grado/Asignatura desde el primer render.
-  const instrumentoActivo = tabActiva?.instrumento ?? unidadTabs[0]?.instrumento
+  const instrumentoActivo = tabResuelta?.instrumento
 
   const filtered = useMemo(() => {
     const todas = unidades ?? []
@@ -114,12 +130,13 @@ function PlaneadorUnidadesPageContent() {
         (!filters.estado || u.status === filters.estado) &&
         (!filters.filtro || String(u.instrumentoId ?? "") === filters.filtro),
     )
+    const porContexto = filtraPorGradoYArea(porFiltros, { grado: search.grado, asignatura: search.asignatura })
     const term = buscar.trim().toLowerCase()
-    if (!term) return porFiltros
-    return porFiltros.filter((u) =>
+    if (!term) return porContexto
+    return porContexto.filter((u) =>
       [u.nombre, u.area, u.asignatura, u.grado].join(" ").toLowerCase().includes(term),
     )
-  }, [unidades, tabActiva, filters.estado, filters.filtro, buscar])
+  }, [unidades, tabActiva, filters.estado, filters.filtro, buscar, search.grado, search.asignatura])
 
   // La lista se filtra en front, así que el export viaja como `IDS`.
   const exportFilters = {
@@ -129,11 +146,18 @@ function PlaneadorUnidadesPageContent() {
     IDS: filtered.map((u) => u.id),
   }
   const { data: actividadTabs = [] } = useActividadesTabsQuery()
-  const referenteActivo = tabActiva?.referenteId ?? unidadTabs[0]?.referenteId ?? null
+  const referenteActivo = tabResuelta?.referenteId ?? null
   const rotuloActividad =
     actividadTabs.find((t) => referenteActivo != null && t.referenteId === referenteActivo)?.rotulo ??
     (actividadTabs.length === 1 ? actividadTabs[0].rotulo : ROTULO_ACTIVIDAD_FALLBACK)
-  const rotulosExport = { unidad: rotuloUnidad, actividades: pluralizarRotulo(rotuloActividad) }
+  // Con varios referentes en el archivo («Todos los niveles»), rótulos compuestos.
+  const rotulosExport = {
+    unidad: (tabActiva ? undefined : rotuloCompuesto([niveles.rotuloUnidad])) ?? rotuloUnidad,
+    actividades: tabActiva
+      ? pluralizarRotulo(rotuloActividad)
+      : (rotuloCompuesto(niveles.tabsVisibles.map((t) => pluralizarRotulo(t.rotulo))) ?? pluralizarRotulo(rotuloActividad)),
+    area: rotuloCompuesto(filtered.map((u) => u.rotuloArea)),
+  }
 
   // Rótulos de columna: los del backend (Dimensión/Experiencias en Preescolar).
   const rotuloArea = filtered.find((u) => u.rotuloArea)?.rotuloArea ?? "Asignatura"
@@ -152,12 +176,14 @@ function PlaneadorUnidadesPageContent() {
   const pestanas = armarPestanas({
     referentes: niveles.referentes,
     nivelId: niveles.nivelId,
+    conCalendario: planea,
     etiquetas: {
       ejecuciones: primeraMayuscula(niveles.rotulosPlural || "actividades"),
       secuencias: primeraMayuscula(niveles.rotulosUnidadPlural || "unidades temáticas"),
     },
   })
-  const elegirNivel = (siguiente: number | undefined) =>
+  const elegirNivel = (siguiente: number | undefined) => {
+    recordarNivel(user?.id, siguiente)
     void navigate({
       to: planeadorUnidadesRoute.id,
       search: (prev) => ({
@@ -169,6 +195,22 @@ function PlaneadorUnidadesPageContent() {
       }),
       replace: true,
     })
+  }
+
+  // La miga sale de `?instrumento=`: sin él diría «Unidad temática» aunque el rótulo sea otro.
+  const faltaInstrumento = !search.instrumento && tabResuelta != null
+  // En «Todos los niveles» se fija el referente de la pestaña marcada, como al pulsarla: sin él, el rótulo
+  // acotaría la pantalla a ese nivel.
+  const referenteMarcado =
+    niveles.hayVariosNiveles && niveles.nivelId == null ? (tabResuelta?.referenteId ?? undefined) : search.referente
+  useEffect(() => {
+    if (!faltaInstrumento) return
+    void navigate({
+      to: planeadorUnidadesRoute.id,
+      search: { ...search, instrumento: rotuloUnidad, referente: referenteMarcado },
+      replace: true,
+    })
+  }, [faltaInstrumento, rotuloUnidad, referenteMarcado, search, navigate])
 
   const [eliminando, setEliminando] = useState<UnidadTematica | null>(null)
 
@@ -263,6 +305,15 @@ function PlaneadorUnidadesPageContent() {
               clearAllFilters={clearAllFilters}
               instrumentoOptions={instrumentoOptions}
               rotuloUnidad={rotuloUnidad}
+              secuencia={{
+                inicial: {
+                  grado: search.grado,
+                  asignatura: search.asignatura,
+                  sedeDocente: search.sedeDocente,
+                  jornadaDocente: search.jornadaDocente,
+                },
+                opciones: { ...opcionesDeSecuencias(unidades ?? []), rotuloArea, conSedeJornada: true },
+              }}
             />
           </div>
           <TableScreenActions>
@@ -314,7 +365,11 @@ function PlaneadorUnidadesPageContent() {
           isError={isError}
           onRetry={() => void refetch()}
           errorMessage={error ? getErrorMessage(error) : undefined}
-          emptyMessage={buscar ? `Sin registros que coincidan con "${buscar}".` : "Sin registros."}
+          emptyMessage={
+            buscar
+              ? `Sin registros que coincidan con "${buscar}".`
+              : `Aún no hay ${tabLabelPlural}. Use + Agregar ${tabLabel} para crear ${terminacionRotulo(rotuloUnidad) === "a" ? "la primera" : "el primero"}.`
+          }
           growColumnId="nombre"
         />
         <Pagination

@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 
 import { AccionesFila, anchoAccionesFila } from "@/components/acciones-fila"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
-import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenToolbar } from "@/components/layout/table-screen"
+import { TableScreen, TableScreenActions, TableScreenBody, TableScreenHeader, TableScreenToolbar } from "@/components/layout/table-screen"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -25,7 +25,7 @@ import {
 } from "@/features/coverage/promocion-nivelacion/api/promocion"
 import type { Reprobado } from "@/features/coverage/promocion-nivelacion/api/types"
 import { DialogPromover } from "@/features/coverage/promocion-nivelacion/components/dialogs-promocion"
-import { BotonExpandir, FiltrosFila } from "@/features/coverage/promocion-nivelacion/components/filtros"
+import { BotonExpandir, BuscadorFiltros, SelectorPantalla } from "@/features/coverage/promocion-nivelacion/components/filtros"
 import { LIMPIAR_POR_ESTABLECIMIENTO, useFiltroEstablecimiento } from "@/features/coverage/promocion-nivelacion/hooks/use-filtro-establecimiento"
 import { usePermisosPromocion } from "../hooks/use-permisos-promocion"
 
@@ -59,15 +59,16 @@ function AreasDelAnio({ r }: { r: Reprobado }) {
       </div>
     )
   if (!data) return <p className="text-sm text-red">{getErrorMessage(error)}</p>
+  if (!data.length) return <p className="text-sm text-muted-foreground">Su grado no tiene asignaturas en el plan de estudios de ese año.</p>
   return (
     <table className="w-full text-sm">
-      <thead className="text-left text-muted-foreground">
+      <thead className="text-left">
         <tr>
-          <th className="px-3 py-1.5 font-medium">Asignatura</th>
-          <th className="px-3 py-1.5 text-center font-medium">I.H.</th>
-          <th className="px-3 py-1.5 text-center font-medium">Nota final</th>
-          <th className="px-3 py-1.5 font-medium">Resultado</th>
-          <th className="px-3 py-1.5 text-center font-medium">Inasistencia</th>
+          <th className="px-3 py-1.5 font-bold">Asignatura</th>
+          <th className="px-3 py-1.5 text-center font-bold">I.H.</th>
+          <th className="px-3 py-1.5 text-center font-bold">Nota final</th>
+          <th className="px-3 py-1.5 font-bold">Resultado</th>
+          <th className="px-3 py-1.5 text-center font-bold">Inasistencia</th>
         </tr>
       </thead>
       <tbody>
@@ -77,9 +78,13 @@ function AreasDelAnio({ r }: { r: Reprobado }) {
             <td className="px-3 py-1.5 text-center tabular-nums">{a.ih}</td>
             <td className="px-3 py-1.5 text-center tabular-nums">{formatoNota(a.notaFinal)}</td>
             <td className="px-3 py-1.5">
-              <Badge variant="soft" color={a.aprobo ? "success" : "destructive"} className="text-xs font-medium tracking-normal">
-                {a.aprobo ? "Aprobó" : "Reprobó"}
-              </Badge>
+              {a.aprobo == null ? (
+                "Sin nota"
+              ) : (
+                <Badge variant="soft" color={a.aprobo ? "success" : "destructive"} className="text-xs font-medium tracking-normal">
+                  {a.aprobo ? "Aprobó" : "Reprobó"}
+                </Badge>
+              )}
             </td>
             <td className="px-3 py-1.5 text-center tabular-nums">{a.inasistencia} %</td>
           </tr>
@@ -92,6 +97,7 @@ function AreasDelAnio({ r }: { r: Reprobado }) {
 /** «2 · MATE, FISI»: cuántas y sus abreviaturas; más de tres se cortan con «…». */
 function textoAreas(r: Reprobado) {
   const abrev = r.areasReprobadas.map((a) => a.abreviatura)
+  if (!abrev.length) return "0"
   return `${abrev.length} · ${abrev.slice(0, 3).join(", ")}${abrev.length > 3 ? ", …" : ""}`
 }
 
@@ -156,7 +162,7 @@ function columnas({
     {
       id: "estudiante",
       accessorFn: (r) => r.estudiante,
-      meta: { label: "Estudiante" },
+      meta: { label: "Estudiante", tarjeta: "titulo" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Estudiante" />,
       cell: ({ row }) => (
         <button type="button" className="text-left font-medium text-primary hover:underline" onClick={() => onToggle(row.original.matriculaId)}>
@@ -225,7 +231,7 @@ const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
   inasistencia: ["mayor_inasistencia"],
 }
 
-export function ReprobadosTab({ encabezado }: { encabezado: ReactNode }) {
+export function ReprobadosTab({ encabezado, acciones }: { encabezado: ReactNode; acciones?: ReactNode }) {
   const search = coberturaPromocionRoute.useSearch()
   const navigate = coberturaPromocionRoute.useNavigate()
   const { puedeGestionar: puedeEditar } = usePermisosPromocion()
@@ -268,21 +274,33 @@ export function ReprobadosTab({ encabezado }: { encabezado: ReactNode }) {
       }),
       replace: true,
     })
-  const filtros = [
-    ...filtroEe,
-    { key: "sede", label: "Sede", options: op?.sedes ?? [], value: search.sede ?? "", todos: "Todas" },
-    { key: "anio", label: "Año", options: (op?.anios ?? []).map((a) => ({ value: String(a), label: String(a) })), value: search.anio ? String(search.anio) : "" },
-    { key: "jornada", label: "Jornada", options: op?.jornadas ?? [], value: search.jornada ?? "", todos: "Todas" },
-    { key: "periodo", label: "Período", options: (op?.periodos ?? []).filter((p) => !search.anio || p.anio === search.anio), value: search.periodo ?? "" },
-    { key: "grado", label: "Grado", options: op?.grados ?? [], value: search.grado ?? "" },
-    {
-      key: "grupo",
-      label: "Grupo",
-      options: (op?.grupos ?? []).filter((g) => !search.grado || g.grado === search.grado),
-      value: search.grupo ?? "",
-      todos: "Todos",
-    },
-  ]
+  const filtros = (borrador: Record<string, string> | null) => {
+    const anio = borrador ? borrador.anio : search.anio ? String(search.anio) : ""
+    const grado = borrador ? borrador.grado : (search.grado ?? "")
+    return [
+      { key: "sede", label: "Sede", options: op?.sedes ?? [], value: search.sede ?? "", todos: "Todas" },
+      { key: "anio", label: "Año", options: (op?.anios ?? []).map((a) => ({ value: String(a), label: String(a) })), value: search.anio ? String(search.anio) : "" },
+      { key: "jornada", label: "Jornada", options: op?.jornadas ?? [], value: search.jornada ?? "", todos: "Todas" },
+      { key: "periodo", label: "Período", options: (op?.periodos ?? []).filter((p) => !anio || p.anio === Number(anio)), value: search.periodo ?? "" },
+      { key: "grado", label: "Grado", options: op?.grados ?? [], value: search.grado ?? "" },
+      { key: "grupo", label: "Grupo", options: (op?.grupos ?? []).filter((g) => !grado || g.grado === grado), value: search.grupo ?? "" },
+    ]
+  }
+  const aplicar = (v: Record<string, string>) =>
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        sede: v.sede || undefined,
+        anio: v.anio ? Number(v.anio) : undefined,
+        jornada: v.jornada || undefined,
+        periodo: v.periodo || undefined,
+        grado: v.grado || undefined,
+        grupo: v.grupo || undefined,
+        page: 0,
+      }),
+      replace: true,
+    })
+  const buscar = (q: string) => navigate({ search: (prev) => ({ ...prev, q: q || undefined, page: 0 }), replace: true })
   const total = data?.totalCount ?? 0
 
   return (
@@ -290,7 +308,19 @@ export function ReprobadosTab({ encabezado }: { encabezado: ReactNode }) {
       <TableScreenHeader>
         {encabezado}
         <TableScreenToolbar>
-          <FiltrosFila id="reprobados" filtros={filtros} onChange={setFiltro} />
+          {filtroEe.map((f) => (
+            <SelectorPantalla key={f.key} id="reprobados" filtro={f} onChange={(v) => setFiltro(f.key, v)} />
+          ))}
+          <BuscadorFiltros
+            id="reprobados-buscar"
+            placeholder="Buscar por nombre o documento"
+            texto={search.q ?? ""}
+            filtros={filtros}
+            dependientes={{ anio: ["periodo"], grado: ["grupo"] }}
+            onBuscar={buscar}
+            onAplicar={aplicar}
+          />
+          {acciones ? <TableScreenActions>{acciones}</TableScreenActions> : null}
           {hasSelection ? (
             <div className="flex w-full flex-wrap items-center gap-3 text-sm">
               <span className="font-medium">

@@ -2,7 +2,14 @@ import { Suspense, useState, type ReactNode } from "react"
 import { lazyRouteComponent } from "@tanstack/react-router"
 
 import { BotonExportar } from "@/components/boton-exportar"
-import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle, TableScreenToolbar } from "@/components/layout/table-screen"
+import {
+  TableScreen,
+  TableScreenActions,
+  TableScreenBody,
+  TableScreenHeader,
+  TableScreenTitle,
+  TableScreenToolbar,
+} from "@/components/layout/table-screen"
 import { NoticeProvider, useNotify } from "@/components/notice/notice-context"
 import {
   DropdownMenu,
@@ -216,6 +223,12 @@ function Exportar({ informe }: { informe: InformeId }) {
   )
 }
 
+/** Los que hay que elegir para ver o generar el informe. */
+const OBLIGATORIOS: typeof CAMPOS = {
+  "libro-calificaciones": ["periodo", "grado"],
+  "lista-sorteo": ["jornada", "grado", "grupoAdmision"],
+}
+
 /** Parámetros de cada informe de resumen, en la fila del selector (C.4.MAT). */
 const CAMPOS: Partial<Record<InformeId, Parameters<typeof FiltrosInforme>[0]["campos"]>> = {
   "informe-matricula": ["sede", "jornada", "periodo", "grado", "tipo", "edad", "metodologia", "nuevo"],
@@ -237,30 +250,18 @@ function Contenido() {
   const { informe = "matriculados" } = coberturaInformesReportesRoute.useSearch()
   const campos = CAMPOS[informe]
 
-  const encabezado = (
+  // El buscador de un informe (Consulta de matriculados) va en la rejilla, junto al selector de informe.
+  const armarEncabezado = (buscador?: ReactNode) => (
     <>
-      <TableScreenTitle
-        action={
-          <div className="flex items-center gap-2">
-            <Suspense fallback={null}>
-              {informe === "calidad" ? <GenerarCalidad /> : null}
-              {informe === "actas-graduacion" ? <GenerarLibroActas /> : null}
-              {informe === "simat" ? <GenerarReporteExterno /> : null}
-              {informe === "c600" ? <GenerarHojaC600 /> : null}
-            </Suspense>
-            <Exportar informe={informe} />
-          </div>
-        }
-      >
-        Informes y reportes
-      </TableScreenTitle>
+      <TableScreenTitle>Informes y reportes</TableScreenTitle>
       <TableScreenToolbar>
-        <div className="grid w-full grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid w-full min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SelectorInforme value={informe} />
+          {buscador ? <div className="min-w-0 lg:col-span-2">{buscador}</div> : null}
           <Suspense fallback={null}>
             {informe === "fuera-matricula" ? <FiltrosFuera /> : null}
             {informe === "edades" ? <FiltrosEdades /> : null}
-            {campos ? <FiltrosInforme campos={campos} soloCerrados={informe === "libro-calificaciones"} /> : null}
+            {campos ? <FiltrosInforme campos={campos} soloCerrados={informe === "libro-calificaciones"} obligatorios={OBLIGATORIOS[informe]} /> : null}
             {informe === "libro-calificaciones" ? <ControlesLibro /> : null}
             {informe === "graduacion" ? <FiltrosGraduacion /> : null}
             {informe === "actas-graduacion" ? <FiltrosActasGraduacion /> : null}
@@ -268,10 +269,21 @@ function Contenido() {
             {informe === "calidad" ? <FiltrosCalidad /> : null}
             {informe === "simat" ? <FiltrosSimat /> : null}
           </Suspense>
+          {/* Última celda de la rejilla: los selects llegan al borde y las acciones quedan en la última fila, a la derecha. */}
+          <TableScreenActions className="items-end sm:-col-end-1">
+            <Exportar informe={informe} />
+            <Suspense fallback={null}>
+              {informe === "calidad" ? <GenerarCalidad /> : null}
+              {informe === "actas-graduacion" ? <GenerarLibroActas /> : null}
+              {informe === "simat" ? <GenerarReporteExterno /> : null}
+              {informe === "c600" ? <GenerarHojaC600 /> : null}
+            </Suspense>
+          </TableScreenActions>
         </div>
       </TableScreenToolbar>
     </>
   )
+  const encabezado = armarEncabezado()
 
   return (
     <Suspense
@@ -284,13 +296,21 @@ function Contenido() {
         </TableScreen>
       }
     >
-      <VistaInforme informe={informe} encabezado={encabezado} />
+      <VistaInforme informe={informe} encabezado={encabezado} armarEncabezado={armarEncabezado} />
     </Suspense>
   )
 }
 
-function VistaInforme({ informe, encabezado }: { informe: InformeId; encabezado: ReactNode }) {
-  if (informe === "matriculados") return <ConsultaMatriculados encabezado={encabezado} />
+function VistaInforme({
+  informe,
+  encabezado,
+  armarEncabezado,
+}: {
+  informe: InformeId
+  encabezado: ReactNode
+  armarEncabezado: (buscador?: ReactNode) => ReactNode
+}) {
+  if (informe === "matriculados") return <ConsultaMatriculados encabezado={armarEncabezado} />
   if (informe === "informe-matricula") return <InformeMatricula encabezado={encabezado} />
   if (informe === "nivelaciones") return <InformeNivelaciones encabezado={encabezado} />
   if (informe === "cupos-reservas") return <InformeCupos encabezado={encabezado} />

@@ -2,15 +2,14 @@ import { Field, FieldError, FieldLabel, FieldDescription } from "@/components/ui
 import { Switch } from "@/components/ui/switch"
 import { DatePicker } from "@/components/date-picker"
 import { ClipboardAddIcon } from "@/components/ui/icons"
-import { Input } from "@/components/ui/input"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
-import { useAuth } from "@/features/auth/hooks/use-auth"
 
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import type { CasoResumen } from "@/features/gestion-estudiantil/convivencia/api/types"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { AvisoDatosPendientes } from "@/features/gestion-estudiantil/convivencia/components/detalle/aviso-datos-pendientes"
-import { CampoCodigosSiuce } from "@/features/gestion-estudiantil/convivencia/components/dialogs/campo-codigos-siuce"
+import { ComboResponsableAccion } from "@/features/gestion-estudiantil/convivencia/components/dialogs/combo-responsable-accion"
+import { CampoCodigosSiuce }from "@/features/gestion-estudiantil/convivencia/components/dialogs/campo-codigos-siuce"
 import { DialogCasoShell } from "@/features/gestion-estudiantil/convivencia/components/dialogs/dialog-caso-shell"
 import { SoportesUpload } from "@/features/gestion-estudiantil/commons/components/soportes-upload"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
@@ -27,7 +26,6 @@ interface Props {
 
 /** Registrar acción del protocolo (3.2): campos condicionales por código de la acción. */
 export function DialogRegistrarAccion({ caso, onClose }: Props) {
-  const { user } = useAuth()
   const entidades = useCatalogo("ENTIDAD_CONCERNIDA_CONVIVENCIA")
   const resultados = useCatalogo("RESULTADO_SEGUIMIENTO")
   const f = useRegistrarAccion(caso, onClose)
@@ -79,15 +77,11 @@ export function DialogRegistrarAccion({ caso, onClose }: Props) {
                 onChange={(hora) => setFechaHora({ ...fechaHora, hora })}
               />
             </Field>
-            <Field orientation="vertical" variant="outlined" className="gap-2">
-              <FieldLabel htmlFor="accion-responsable">Responsable*</FieldLabel>
-              <Input placeholder="Agregar" id="accion-responsable" value={user?.name ?? ""} readOnly disabled />
-            </Field>
+            <ComboResponsableAccion casoId={caso?.id} value={f.responsable} onChange={f.setResponsable} />
           </div>
-          <FieldDescription>
-            El responsable es quien registra la acción.
-            {f.fechaHechosDesconocida && " La fecha de los hechos es desconocida: no se puede contrastar con la ocurrencia."}
-          </FieldDescription>
+          {f.fechaHechosDesconocida && (
+            <FieldDescription>La fecha de los hechos es desconocida: no se puede contrastar con la ocurrencia.</FieldDescription>
+          )}
         </div>
 
         {f.conEntidad && (

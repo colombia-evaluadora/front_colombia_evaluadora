@@ -374,7 +374,7 @@ const GRAFICAS_Y_CIFRAS: TarjetaRow[] = [
 export const ATENCION_ADM: TarjetaRow[] = [
   tarjeta({
     codigo: "CO_INSCRIPCIONES_PENDIENTES",
-    titulo: "Inscripciones Pendientes por admitir",
+    titulo: "Inscripciones pendientes por admitir",
     patron: "CIFRA",
     ver: { ruta: "/app/cobertura/inscritos", destino: "Inscripciones", filtros: { estado: "PENDIENTE" } },
     cifras: [cant(37, "inscripciones pendientes por admitir · la inscripción cierra el 30/11/2026")],

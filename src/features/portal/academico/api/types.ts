@@ -22,6 +22,9 @@ export interface ContextoAcademico {
   asignaturasPlan: number
   modoAsistencia: ModoAsistencia
   periodos: PeriodoPortal[]
+  /** Rótulos del referente del grado (Reglas 13 y 14). */
+  rotuloArea: string
+  rotuloEjecucion: string
 }
 
 export interface ActividadAgenda {

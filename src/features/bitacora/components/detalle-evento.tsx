@@ -11,7 +11,7 @@ import {
   type EventoOriginal,
 } from "@/features/bitacora/api/types/bitacora"
 import { TablaCambios } from "@/features/bitacora/components/tabla-cambios"
-import { enMinuscula, esModeracion, fechaDia, lineaEvento, tituloDetalle } from "@/features/bitacora/lib/textos"
+import { enMinuscula, esModeracion, fechaDia, lineaEvento, textoSedeJornada, tituloDetalle } from "@/features/bitacora/lib/textos"
 
 const vacio = (v: string | null | undefined) => v ?? <span className="text-muted-foreground">Sin valor</span>
 
@@ -119,6 +119,12 @@ export function DetalleEvento({
             />
           ) : estado || !evento.campos.length ? null : (
             <Skeleton className="h-24 w-full" />
+          )}
+          {evento.esGlobal && (
+            <p className="text-sm">
+              <span className="text-muted-foreground">Sede · jornada: </span>
+              {textoSedeJornada(evento)}
+            </p>
           )}
           {evento.descripcion && !evento.reservado && !esModeracion(evento.accion) && (
             <p className="text-sm">

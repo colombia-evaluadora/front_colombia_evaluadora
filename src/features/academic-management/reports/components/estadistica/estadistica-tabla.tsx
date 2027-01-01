@@ -163,7 +163,7 @@ export function EstadisticaTabla({ filas, agrupacion, esArea, rotulos, desglosad
           {conTransicion && (
             <Cabecera
               titulo="Transición"
-              ayuda="Porcentaje de estudiantes no aprobatorios en el primer período elegido que quedan en aprobatoria en el último."
+              ayuda="Estudiantes que pasan de una valoración no aprobatoria a una aprobatoria entre dos períodos consecutivos, sobre los no aprobatorios en el primero de los dos."
             />
           )}
           {generos.map((g) => (

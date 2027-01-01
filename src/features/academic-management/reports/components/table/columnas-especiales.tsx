@@ -25,18 +25,18 @@ export interface ColumnasEspeciales {
   onCorregirExterna: (objetivo: Omit<NotaExternaACorregir, "grupoId">) => void
 }
 
-const CLASE_TH = "border-l border-border px-3 py-3 text-center font-semibold uppercase"
+const CLASE_TH = "border-b border-l border-border px-3 py-3 text-center font-bold"
 
 export function EncabezadoGruposEspeciales({ especiales }: { especiales: ColumnasEspeciales }) {
   return (
     <>
       {especiales.adscripcion.map((grupo) => (
-        <th key={`ads-${grupo.titulo}`} colSpan={grupo.columnas.length} className={`${CLASE_TH} normal-case`}>
+        <th key={`ads-${grupo.titulo}`} colSpan={grupo.columnas.length} className={CLASE_TH}>
           {grupo.titulo.replace("Áreas en adscripción —", "Adscripción —")}
         </th>
       ))}
       {especiales.externas.map((grupo) => (
-        <th key={`ext-${grupo.institucion}`} colSpan={grupo.columnas.length} className={`${CLASE_TH} normal-case`}>
+        <th key={`ext-${grupo.institucion}`} colSpan={grupo.columnas.length} className={CLASE_TH}>
           Institución externa — {grupo.institucion}
         </th>
       ))}
@@ -83,7 +83,7 @@ export function CeldasEspeciales({ especiales, estudiante, onAbrirHomologada }: 
     <>
       {especiales.adscripcion.flatMap((grupo) =>
         grupo.columnas.map((columna) => (
-          <td key={`ads-${grupo.titulo}-${columna.asignaturaId}`} className="border-l border-border p-0 text-center align-top">
+          <td key={`ads-${grupo.titulo}-${columna.asignaturaId}`} className="border-b border-l border-border p-0 text-center align-top">
             <div className="flex flex-col divide-y divide-border">
               {estudiante.filas.map((fila) => (
                 <div key={fila.periodoId} className="px-3 py-1.5">
@@ -99,7 +99,7 @@ export function CeldasEspeciales({ especiales, estudiante, onAbrirHomologada }: 
       )}
       {especiales.externas.flatMap((grupo) =>
         grupo.columnas.map((columna) => (
-          <td key={`ext-${grupo.institucion}-${columna.id}`} className="border-l border-border p-0 text-center align-top">
+          <td key={`ext-${grupo.institucion}-${columna.id}`} className="border-b border-l border-border p-0 text-center align-top">
             <div className="flex flex-col divide-y divide-border">
               {estudiante.filas.map((fila) => (
                 <div key={fila.periodoId} className="px-3 py-1.5">

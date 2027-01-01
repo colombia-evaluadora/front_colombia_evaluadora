@@ -64,7 +64,7 @@ function Contenido() {
 
   const encabezado = (
     <>
-      <TableScreenTitle action={<Exportar />}>Promoción y nivelación</TableScreenTitle>
+      <TableScreenTitle>Promoción y nivelación</TableScreenTitle>
       <TableScreenTabs>
         <Tabs
           value={tab}
@@ -83,5 +83,10 @@ function Contenido() {
     </>
   )
 
-  return tab === "reprobados" ? <ReprobadosTab encabezado={encabezado} /> : <AreasPendientesTab encabezado={encabezado} />
+  // Exportar va en la línea del buscador, a la derecha (§13), no en el título.
+  return tab === "reprobados" ? (
+    <ReprobadosTab encabezado={encabezado} acciones={<Exportar />} />
+  ) : (
+    <AreasPendientesTab encabezado={encabezado} acciones={<Exportar />} />
+  )
 }

@@ -24,8 +24,8 @@ export function useValoracionDetalle(v: ValoracionDetalle) {
     if (v.fk_tprevencion_plan != null) irPlan(v.fk_tprevencion_plan)
   }, [irPlan, v.fk_tprevencion_plan])
   const acordarAlternativa = useCallback(
-    () => abrir({ dialogo: "acordar-alternativa", valoracionId: v.id, estudiante: v.estudiante_nombre }),
-    [abrir, v.id, v.estudiante_nombre],
+    () => abrir({ dialogo: "acordar-alternativa", valoracionId: v.id, estudiante: v.estudiante_nombre, fechaValoracion: v.fecha }),
+    [abrir, v.id, v.estudiante_nombre, v.fecha],
   )
   return { verPlan, anular, alternativa, accionAlternativa, acordarAlternativa, dialogos: dialogos.dialogos }
 }

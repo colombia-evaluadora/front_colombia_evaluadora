@@ -9,6 +9,7 @@ import { useEffect, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { DataTable } from "@/components/data-table"
+import { EstadoVacio } from "@/components/estado-vacio"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDataTable } from "@/hooks/use-data-table"
 
@@ -116,6 +117,8 @@ export function TabInforme() {
     columnVisibilityStorageKey: "informe-inclusion-column-visibility",
   })
   if (error || sedes.error) return <AvisoPiar tipo="error">{mensajePiar(error ?? sedes.error)}</AvisoPiar>
+  // Sin sedes la consulta queda deshabilitada: el esqueleto no terminaría.
+  if (sedes.data && !sedes.data.length) return <EstadoVacio>No hay sedes para consultar el informe.</EstadoVacio>
   const pendientes = filas.reduce((s, c) => s + c.pendiente_revision, 0)
   const vigentes = data?.vigentes_total ?? 0
   return (

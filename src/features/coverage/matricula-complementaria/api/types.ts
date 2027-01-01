@@ -135,7 +135,8 @@ export interface OpcionSeleccion {
 export interface SeleccionCupo {
   cupo: CupoConvocatoria
   postuladas: number
-  convenios: { origen: string; adscritos: number; maximo: number }[]
+  /** `maximo` null: el convenio no fija límite. */
+  convenios: { origen: string; adscritos: number; maximo: number | null }[]
   /** Inscrito (En selección) o En lista de espera (Publicada), en el orden de selección. */
   opciones: OpcionSeleccion[]
 }

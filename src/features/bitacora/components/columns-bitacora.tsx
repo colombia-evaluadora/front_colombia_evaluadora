@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 import type { BitacoraEstado, BitacoraEvento } from "@/features/bitacora/api/types/bitacora"
 import { AccionBadge } from "@/features/bitacora/components/accion-badge"
-import { esModeracion, fechaHora, resumenCambio } from "@/features/bitacora/lib/textos"
+import { esModeracion, fechaHora, resumenCambio, textoSedeJornada } from "@/features/bitacora/lib/textos"
 
 export function createBitacoraColumns({
   conSedeJornada,
@@ -40,14 +40,14 @@ export function createBitacoraColumns({
                 <Button
                   variant="ghost"
                   color="neutral"
-                  size="icon-sm"
+                  size="icon-xs"
                   aria-label={label}
                   aria-expanded={abierto}
                   onClick={() => onToggle(row.original)}
                 />
               }
             >
-              {abierto ? <CaretDownIcon weight="bold" /> : <CaretRightIcon weight="bold" />}
+              {abierto ? <CaretDownIcon /> : <CaretRightIcon />}
             </TooltipTrigger>
             <TooltipContent>{label}</TooltipContent>
           </Tooltip>
@@ -90,7 +90,7 @@ export function createBitacoraColumns({
       meta: { label: "Sede · jornada", className: "whitespace-normal" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Sede · jornada" />,
       cell: ({ row }) => (
-        <span>{[row.original.sede ?? "Todas", row.original.jornada].filter(Boolean).join(" · ")}</span>
+        <span>{textoSedeJornada(row.original)}</span>
       ),
     })
 

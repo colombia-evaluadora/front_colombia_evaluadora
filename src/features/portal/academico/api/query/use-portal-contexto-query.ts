@@ -18,6 +18,8 @@ interface ContextoRow {
   decimales: number | null
   asignaturas_plan: number | null
   modo_asistencia: ModoAsistencia | null
+  rotulo_area?: string | null
+  rotulo_ejecucion?: string | null
   periodos: Array<{ id: number; nombre: string; desde: string; hasta: string; actual: boolean }> | null
 }
 
@@ -34,6 +36,8 @@ const toContexto = (r: ContextoRow): ContextoAcademico => ({
   decimales: r.decimales ?? 1,
   asignaturasPlan: r.asignaturas_plan ?? 0,
   modoAsistencia: r.modo_asistencia ?? "CLASE",
+  rotuloArea: r.rotulo_area || (r.formativo === true ? "Dimensión" : "Asignatura"),
+  rotuloEjecucion: r.rotulo_ejecucion || "Actividad",
   periodos: (r.periodos ?? []).map((p) => ({
     id: p.id,
     nombre: p.nombre,

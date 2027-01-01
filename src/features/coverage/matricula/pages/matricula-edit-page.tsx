@@ -317,12 +317,16 @@ function MatriculaEditPageContent() {
     setMissingFields(sinBloqueados(validateMatricula(values, undefined, fieldSettings, undefined, validacion)))
   }, [values, hasSubmitted, fieldSettings])
 
+  // Solo se retira el aviso de pendientes: al abrir, el que dejó el alta (p. ej. la solicitud de retiro que falló) sigue a la vista.
+  const avisoPendientes = useRef(false)
   useEffect(() => {
     if (missingFields.length === 0) {
-      dismiss()
+      if (avisoPendientes.current) dismiss()
+      avisoPendientes.current = false
       return
     }
     if (!values) return
+    avisoPendientes.current = true
     notify(getMatriculaPendingMessage(missingFields, values), {
       variant: "error",
       autoCloseMs: 0,
@@ -640,7 +644,7 @@ function MatriculaEditPageContent() {
           action={
             // Guardar arriba junto a Cerrar, como Agregar estudiante; el primario al final (CLAUDE.md §13).
             // Cerrar con cambios pregunta antes de salir (`cerrar`); sin cambios, Guardar queda deshabilitado.
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2 md:justify-end">
               <Button type="button" variant="outline" color="neutral" size="sm" disabled={saving} onClick={cerrar}>
                 <XIcon data-icon="inline-start" />
                 {hayCambios ? "Cancelar" : "Cerrar"}
@@ -706,7 +710,7 @@ function MatriculaEditPageContent() {
               <DetalleConBusqueda
                 etiqueta="Buscar un campo o valor"
                 acciones={
-              <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="flex flex-wrap items-center gap-2 md:justify-end">
                 {/* Regla 43: la identidad no se edita aquí; el back limita a Administrador y Gestor administrativo. */}
                 {puedeEditar && data.matricula.status === "Cursando" && !restricciones?.origenAdscripcion ? (
                   <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setCorrigiendo(true)}>
@@ -834,6 +838,8 @@ function MatriculaEditPageContent() {
                   departments={departments}
                   onCorrected={(student) => {
                     setValues((prev) => (prev ? { ...prev, student } : prev))
+                    // Ya quedó guardado: no cuenta como cambio pendiente.
+                    setInicial((prev) => (prev ? { ...prev, student } : prev))
                     cambiarCorrigiendo(false)
                     notify("Datos de identidad corregidos.")
                   }}

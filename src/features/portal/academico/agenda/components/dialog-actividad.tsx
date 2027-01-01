@@ -24,7 +24,7 @@ export function DialogActividad({ matriculaId, actividadId, contexto, onCerrar }
     <Dialog open={actividadId != null} onOpenChange={(abierto) => !abierto && onCerrar()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{data?.titulo ?? "Actividad"}</DialogTitle>
+          <DialogTitle>{data?.titulo ?? contexto.rotuloEjecucion}</DialogTitle>
         </DialogHeader>
         {isPending ? (
           <Skeleton className="h-40 w-full" />
@@ -53,7 +53,7 @@ function Contenido({ actividad: a, contexto }: { actividad: DetalleActividad; co
       : `${fechaCompleta(a.fechaInicio)} al ${fechaCompleta(a.fechaCierre)}`
   const datos: DatoFicha[] = [
     {
-      etiqueta: a.formativo ? "Dimensión" : "Asignatura",
+      etiqueta: contexto.rotuloArea,
       valor: (
         <Badge variant="soft" color="neutral">
           {a.asignatura}

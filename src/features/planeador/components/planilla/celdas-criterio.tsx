@@ -19,7 +19,8 @@ import {
 export interface ColumnaCriterio {
   id: string
   titulo: string
-  maximo: string | null
+  /** Lo que admite la columna, bajo su título: «máx. 4» o, en la escala numérica, «0,0 a 5,0». */
+  rango: string | null
   /** Clave de su nota dentro de `NotaCriterio[]`. */
   criterioId: number
   /** Texto del valor capturado, para decir qué cambia en una corrección. */
@@ -42,6 +43,18 @@ function maximoNiveles(niveles: InstrumentoNivel[] | null | undefined): string |
   return niveles?.length ? String(Math.max(...niveles.map((n) => n.ponderacion))) : null
 }
 
+const conMaximo = (maximo: string | null) => (maximo ? `máx. ${maximo}` : null)
+
+/** «sobre 20,0»: la suma de los máximos de una escala numérica, sobre la que se calcula el Total (Regla 99). */
+export function totalDeEscala(instrumento: InstrumentoActividad | undefined): string | null {
+  if (!instrumento?.instrumento) return null
+  const efectivo = resolverInstrumentoEfectivo(instrumento)
+  if (efectivo.tipo !== "ESCALA_VALORACION" || escalaEsCualitativa(efectivo.definicion)) return null
+  const maximos = criteriosDeEscala(efectivo.definicion).map((c) => c.valorMax)
+  if (maximos.length === 0 || maximos.some((m) => m == null)) return null
+  return `sobre ${formatoMax(maximos.reduce<number>((suma, m) => suma + (m ?? 0), 0))}`
+}
+
 /** Las columnas salen del instrumento que ya carga el feature, no son fijas. */
 export function columnasDeInstrumento(instrumento: InstrumentoActividad | undefined): ColumnaCriterio[] {
   if (!instrumento?.instrumento) return []
@@ -51,7 +64,7 @@ export function columnasDeInstrumento(instrumento: InstrumentoActividad | undefi
     return efectivo.definicion.map((c) => ({
       id: `rubrica-${c.pk}`,
       titulo: c.nombre,
-      maximo: maximoNiveles(c.niveles),
+      rango: conMaximo(maximoNiveles(c.niveles)),
       criterioId: c.pk,
       etiquetaValor: (nota) => etiquetaNivelNota(c.niveles, nota),
       render: (notas, onChange, disabled) => (
@@ -69,7 +82,7 @@ export function columnasDeInstrumento(instrumento: InstrumentoActividad | undefi
     return efectivo.definicion.map((item) => ({
       id: `cotejo-${item.pk}`,
       titulo: item.descripcion,
-      maximo: null,
+      rango: null,
       criterioId: item.pk,
       etiquetaValor: (nota) => (nota ? "Cumple" : "No cumple"),
       render: (notas, onChange, disabled) => (
@@ -91,7 +104,11 @@ export function columnasDeInstrumento(instrumento: InstrumentoActividad | undefi
     return criterios.map((c, index) => ({
       id: `escala-${index}`,
       titulo: c.nombre || "Valoración",
-      maximo: cualitativa ? maximoNiveles(c.niveles) : c.valorMax != null ? formatoMax(c.valorMax) : null,
+      rango: cualitativa
+        ? conMaximo(maximoNiveles(c.niveles))
+        : c.valorMax != null
+          ? `${formatoMax(c.valorMin ?? 0)} a ${formatoMax(c.valorMax)}`
+          : null,
       criterioId: index,
       etiquetaValor: (nota) =>
         cualitativa ? etiquetaNivelNota(c.niveles, nota) : nota?.valor != null ? String(nota.valor) : "Sin valor",
@@ -121,7 +138,7 @@ export function columnasDeInstrumento(instrumento: InstrumentoActividad | undefi
     {
       id: "otro",
       titulo: "Valoración",
-      maximo: "100",
+      rango: "0 a 100",
       criterioId: 0,
       etiquetaValor: (nota) => (nota?.valor != null ? `${nota.valor} %` : "Sin valor"),
       render: (notas, onChange, disabled) => (

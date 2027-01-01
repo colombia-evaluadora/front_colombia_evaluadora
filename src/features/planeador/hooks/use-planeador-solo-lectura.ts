@@ -7,6 +7,8 @@ import { usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planead
 const COORDINADOR_ROLE = "CEVAL-COORDINADOR"
 /** El rector sigue las mismas reglas que el coordinador (solo mira y valida). */
 const RECTOR_ROLE = "CEVAL-RECTOR"
+/** El Gestor administrativo consulta como el Supervisor. */
+const GESTOR_ROLE = "CEVAL-JEFE_SISTEMA_ESTABLECIMIENTO"
 /** Roles que sí planean actividades: con cualquiera de estos, el permiso del
  *  menú decide como siempre. */
 const ROLES_QUE_PLANEAN = ["CEVAL-DOCENTE", "CEVAL-SUPER_ADMINISTRADOR"]
@@ -66,9 +68,9 @@ export function usePlaneadorSoloLectura() {
   const { funcionario, esSuperAdmin, enVistaConSelector } = usePlaneadorDocenteScope()
   const forzada = React.useContext(SoloLecturaForzadaContext)
   const roles = user?.roles ?? []
+  const planea = ROLES_QUE_PLANEAN.some((rol) => roles.includes(rol))
   const soloCoordina =
-    (roles.includes(COORDINADOR_ROLE) || roles.includes(RECTOR_ROLE)) &&
-    !ROLES_QUE_PLANEAN.some((rol) => roles.includes(rol))
+    (roles.includes(COORDINADOR_ROLE) || roles.includes(RECTOR_ROLE) || roles.includes(GESTOR_ROLE)) && !planea
   const viendoOtroDocente = funcionario != null || forzada
   // El Super Admin no tiene planeador propio: en Actividades/Unidades siempre
   // mira el de otros (un docente o "Todos los docentes de la sede").
@@ -82,5 +84,7 @@ export function usePlaneadorSoloLectura() {
     isLoading: permiso.isLoading,
     soloLectura,
     viendoOtroDocente,
+    /** Tiene agenda propia (pestaña Calendario). */
+    planea,
   }
 }

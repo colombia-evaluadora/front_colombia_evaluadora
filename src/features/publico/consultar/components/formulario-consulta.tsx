@@ -142,7 +142,7 @@ export function FormularioConsulta({
       </Field>
 
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-start gap-3">
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-start">
           <Field variant="outlined" className="flex-1" data-invalid={(intentado && codigo.length !== 6) || undefined}>
             <FieldLabel htmlFor="consulta-codigo">
               Código de verificación <span data-required-mark="">*</span>
@@ -161,7 +161,7 @@ export function FormularioConsulta({
             type="button"
             variant="outline"
             color="neutral"
-            className="mt-2"
+            className="self-start sm:mt-2"
             disabled={!puedeEnviar}
             onClick={() => void enviarCodigo()}
           >

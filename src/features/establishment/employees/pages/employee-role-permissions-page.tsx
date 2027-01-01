@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { Fragment, useEffect, useState, type ReactNode } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
 import { Badge } from "@/components/ui/badge"
@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenTitle } from "@/components/layout/table-screen"
 import { NoticeOutlet, useNotify } from "@/components/notice/notice-context"
 import { paths } from "@/config/paths"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { getErrorMessage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { employeeRolePermissionsRoute } from "@/router"
@@ -55,6 +56,7 @@ export function EmployeeRolePermissionsPage() {
   const asignacion = Number(asignacionId)
   const navigate = useNavigate()
   const { notify } = useNotify()
+  const movil = useIsMobile()
 
   const ficha = useFuncionarioFichaQuery(funcionarioId, establecimiento.id)
   const roles = useRolesFuncionarioQuery(funcionarioId, establecimiento.id)
@@ -100,6 +102,87 @@ export function EmployeeRolePermissionsPage() {
   const titulo = [nombre, rol?.roleName, rol?.campusName, rol?.workScheduleName].filter(Boolean).join(" · ")
   const bloqueado = `Bloqueado: el rol ${rol?.roleName ?? ""} no tiene este permiso`
 
+  function nombreVista(vista: PermisoVista, modulo: PermisoVista, tieneSubmodulos: boolean, plegado: boolean) {
+    const esModulo = vista === modulo
+    const Icono = getNavIcon(modulo.icon)
+    return (
+      <span className="flex min-w-0 flex-wrap items-center gap-2">
+        {esModulo && tieneSubmodulos ? (
+          <Button
+            type="button"
+            variant="ghost"
+            color="neutral"
+            size="icon-xs"
+            aria-expanded={!plegado}
+            aria-label={`${plegado ? "Desplegar" : "Plegar"} ${vista.name}`}
+            onClick={() => alternarModulo(modulo.menuId)}
+          >
+            {plegado ? <CaretRightIcon /> : <CaretDownIcon />}
+          </Button>
+        ) : null}
+        {esModulo ? <Icono className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : null}
+        <span className={cn("min-w-0", esModulo && "font-medium")}>{vista.name}</span>
+      </span>
+    )
+  }
+
+  function controlPermiso(vista: PermisoVista, campo: CampoPermiso, label: string, padreSinAcceso: boolean) {
+    if (rolLoDa(vista, campo))
+      return (
+        <span className="inline-flex items-center gap-2">
+          <Switch
+            checked={vista[campo]}
+            disabled={guardar.isPending || (padreSinAcceso && !vista[campo])}
+            aria-label={`${label} en ${vista.name}`}
+            onCheckedChange={(valor) => setVistas((actual) => cambiarPermiso(actual, vista.menuId, campo, valor))}
+          />
+          <span className={cn("w-14 text-left", !vista[campo] && "text-muted-foreground")} aria-hidden>
+            {vista[campo] ? "Activo" : "Inactivo"}
+          </span>
+          <span className="size-3.5" aria-hidden />
+        </span>
+      )
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={<span className="inline-flex items-center gap-2" tabIndex={0} aria-label={`${label}: ${bloqueado}`} />}
+        >
+          <Switch checked={false} disabled aria-hidden tabIndex={-1} />
+          <span className="w-14 text-left text-muted-foreground" aria-hidden>
+            Inactivo
+          </span>
+          <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent>{bloqueado}</TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  function tarjetaPermisos(vista: PermisoVista, modulo: PermisoVista, submodulos: PermisoVista[], plegado: boolean) {
+    const esModulo = vista === modulo
+    const etiqueta = etiquetaPermiso(vista, esModulo ? submodulos : [])
+    return (
+      <article key={vista.menuId} className={cn("rounded-lg border border-border p-3 text-sm", esModulo ? "bg-muted/20" : "bg-card")}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {nombreVista(vista, modulo, submodulos.length > 0, plegado)}
+          {etiqueta ? (
+            <Badge variant="soft" color={ETIQUETA_COLOR[etiqueta]}>
+              {etiqueta}
+            </Badge>
+          ) : null}
+        </div>
+        <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">
+          {CAMPOS.map(({ campo, label }) => (
+            <Fragment key={campo}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="min-w-0">{controlPermiso(vista, campo, label, !esModulo && !modulo.access)}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      </article>
+    )
+  }
+
   let cuerpo: ReactNode
   if (permisos.isPending || roles.isPending) {
     cuerpo = (
@@ -109,9 +192,34 @@ export function EmployeeRolePermissionsPage() {
     )
   } else if (permisos.isError) {
     cuerpo = <p className="py-12 text-sm text-red">{getErrorMessage(permisos.error)}</p>
+  } else if (movil) {
+    // Celular: una tarjeta por módulo/submódulo, cada permiso como etiqueta → interruptor, sin scroll lateral.
+    cuerpo = (
+      <div className="flex flex-col gap-3">
+        {agruparPorModulo(vistas).map(({ modulo, submodulos }) => {
+          const plegado = plegados.has(modulo.menuId)
+          return (
+            <div key={modulo.menuId} className="flex flex-col gap-2">
+              {tarjetaPermisos(modulo, modulo, submodulos, plegado)}
+              {!plegado && submodulos.length > 0 ? (
+                // Rama del árbol: la línea vertical sale del módulo y cada submódulo se engancha con un tramo horizontal.
+                <div role="group" aria-label={`Submódulos de ${modulo.name}`} className="-mt-2 ml-4 flex flex-col gap-2 border-l-2 border-muted-foreground/30 pl-3">
+                  {submodulos.map((vista) => (
+                    <div key={vista.menuId} className="relative pt-2 before:absolute before:top-8 before:-left-3 before:h-0.5 before:w-3 before:bg-muted-foreground/30">
+                      {tarjetaPermisos(vista, modulo, submodulos, plegado)}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          )
+        })}
+      </div>
+    )
   } else {
     cuerpo = (
-      <div className="overflow-x-auto rounded-lg border border-border">
+      // `relative`: el `sr-only` (absolute) del encabezado no escapa del scroll y ensancha la página.
+      <div className="relative overflow-x-auto rounded-lg border border-border">
         <table className="w-full min-w-xl text-sm">
           <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
             <tr>
@@ -128,62 +236,18 @@ export function EmployeeRolePermissionsPage() {
           </thead>
           <tbody>
             {agruparPorModulo(vistas).map(({ modulo, submodulos }) => {
-              const Icono = getNavIcon(modulo.icon)
               const plegado = plegados.has(modulo.menuId)
               return [modulo, ...(plegado ? [] : submodulos)].map((vista) => {
                 const esModulo = vista === modulo
-                const padreSinAcceso = !esModulo && !modulo.access
                 const etiqueta = etiquetaPermiso(vista, esModulo ? submodulos : [])
                 return (
                   <tr key={vista.menuId} className={cn("border-t border-border", esModulo && "bg-muted/20")}>
                     <td className={cn("px-4 py-2.5", !esModulo && "pl-11")}>
-                      <span className="flex flex-wrap items-center gap-2">
-                        {esModulo && submodulos.length > 0 ? (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            color="neutral"
-                            size="icon-xs"
-                            aria-expanded={!plegado}
-                            aria-label={`${plegado ? "Desplegar" : "Plegar"} ${vista.name}`}
-                            onClick={() => alternarModulo(modulo.menuId)}
-                          >
-                            {plegado ? <CaretRightIcon /> : <CaretDownIcon />}
-                          </Button>
-                        ) : null}
-                        {esModulo ? <Icono className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : null}
-                        <span className={cn(esModulo && "font-medium")}>{vista.name}</span>
-                      </span>
+                      {nombreVista(vista, modulo, submodulos.length > 0, plegado)}
                     </td>
                     {CAMPOS.map(({ campo, label }) => (
                       <td key={campo} className="px-4 py-2.5 text-center">
-                        {rolLoDa(vista, campo) ? (
-                          <span className="inline-flex items-center gap-2">
-                            <Switch
-                              checked={vista[campo]}
-                              disabled={guardar.isPending || (padreSinAcceso && !vista[campo])}
-                              aria-label={`${label} en ${vista.name}`}
-                              onCheckedChange={(valor) => setVistas((actual) => cambiarPermiso(actual, vista.menuId, campo, valor))}
-                            />
-                            <span className={cn("w-14 text-left", !vista[campo] && "text-muted-foreground")} aria-hidden>
-                              {vista[campo] ? "Activo" : "Inactivo"}
-                            </span>
-                            <span className="size-3.5" aria-hidden />
-                          </span>
-                        ) : (
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={<span className="inline-flex items-center gap-2" tabIndex={0} aria-label={`${label}: ${bloqueado}`} />}
-                            >
-                              <Switch checked={false} disabled aria-hidden tabIndex={-1} />
-                              <span className="w-14 text-left text-muted-foreground" aria-hidden>
-                                Inactivo
-                              </span>
-                              <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
-                            </TooltipTrigger>
-                            <TooltipContent>{bloqueado}</TooltipContent>
-                          </Tooltip>
-                        )}
+                        {controlPermiso(vista, campo, label, !esModulo && !modulo.access)}
                       </td>
                     ))}
                     {/* Solo lectura / Sin acceso, en su propia columna al final (E.3.PER.2). */}

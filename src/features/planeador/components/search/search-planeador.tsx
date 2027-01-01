@@ -10,6 +10,8 @@ import type {
 } from "@/features/planeador/api/schema"
 import { ESTADO_OPTIONS } from "@/features/planeador/api/ui-mappings"
 import { FilterPlaneadorForm } from "@/features/planeador/components/forms/form-filter-planeador"
+import type { OpcionesFiltroSecuencia } from "@/features/planeador/components/forms/filtro-secuencias-fields"
+import type { FiltrosSecuencia } from "@/features/planeador/lib/filtros-secuencia"
 import {
   type PlaneadorAlcanceSeleccion,
 } from "@/features/planeador/components/planeador-docente-selector"
@@ -17,6 +19,8 @@ import {
   alcanceSearchDe,
   usePlaneadorDocenteScope,
 } from "@/features/planeador/hooks/use-planeador-docente-scope"
+
+import { CamposFiltroActividad } from "@/features/planeador/components/search/campos-filtro-actividad"
 
 const FILTER_PLANEADOR_FORM_ID = "filter-planeador-form"
 
@@ -26,7 +30,13 @@ const SEARCH_INPUT_ID = "planeador-search"
 interface SearchPlaneadorProps {
   activeFilterCount: number
   filters: PlaneadorFiltersFormInput
-  applyFilters: (values: PlaneadorFiltersFormValues, alcance?: PlaneadorAlcanceSeleccion) => void
+  applyFilters: (
+    values: PlaneadorFiltersFormValues,
+    alcance?: PlaneadorAlcanceSeleccion,
+    secuencia?: FiltrosSecuencia,
+  ) => void
+  /** Solo el listado de secuencias: Sede, Jornada, Grado y Área. */
+  secuencia?: { inicial: FiltrosSecuencia; opciones: OpcionesFiltroSecuencia }
   clearAllFilters: () => void
   /** Opciones del filtro "Instrumento" (`useInstrumentoFiltroOptions`):
    *  value = `pk_lista_valor`, label = nombre visible. */
@@ -34,6 +44,9 @@ interface SearchPlaneadorProps {
   /** Rótulo de la unidad ("Unidad temática"/"Proyecto pedagógico"/…) para la
    *  etiqueta del buscador. Sin él (pestaña de Actividades) queda el genérico. */
   rotuloUnidad?: string
+  rotuloArea?: string
+  /** Pestaña de Actividades: suma Grado/Grupo, [Área], secuencia y Período de Evaluación. */
+  conFiltrosDeActividad?: boolean
 }
 
 /**
@@ -50,6 +63,9 @@ export function SearchPlaneador({
   clearAllFilters,
   instrumentoOptions = [],
   rotuloUnidad,
+  rotuloArea,
+  secuencia,
+  conFiltrosDeActividad,
 }: SearchPlaneadorProps) {
   const [open, setOpen] = useState(false)
   // Sede/Año/Jornada/Docente solo para quien puede mirar el planeador de
@@ -60,7 +76,7 @@ export function SearchPlaneador({
   // Ver `@/components/search/query-syntax`: el texto sin clave va a `buscar`
   // y cada filtro avanzado tiene la suya.
   const syntax: QuerySyntax<PlaneadorFiltersFormInput> = {
-      empty: { buscar: "", filtro: "", estado: "" },
+      empty: { buscar: "", filtro: "", estado: "", grupo: "", area: "", secuencia: "", periodoEval: "" },
       freeText: { key: "actividad", field: "buscar" },
       terms: [
         optionTerm("estado", "estado", [...ESTADO_OPTIONS]),
@@ -78,10 +94,14 @@ export function SearchPlaneador({
   // libre —esa ya se ve escrita en el input—.
   const advancedFilterCount = activeFilterCount - (filters.buscar ? 1 : 0)
 
-  function handleApplyAdvanced(values: PlaneadorFiltersFormValues, alcance?: PlaneadorAlcanceSeleccion) {
+  function handleApplyAdvanced(
+    values: PlaneadorFiltersFormValues,
+    alcance?: PlaneadorAlcanceSeleccion,
+    filtrosSecuencia?: FiltrosSecuencia,
+  ) {
     // El popover no toca la búsqueda libre; el resto de la consulta se
     // reescribe y el buscador la vuelca al input.
-    applyFilters({ ...values, buscar: freeText }, alcance)
+    applyFilters({ ...values, buscar: freeText }, alcance, filtrosSecuencia)
     setOpen(false)
   }
 
@@ -112,7 +132,11 @@ export function SearchPlaneador({
           defaultValues={filters}
           onSubmit={handleApplyAdvanced}
           instrumentoOptions={instrumentoOptions}
+          camposDeActividad={conFiltrosDeActividad ? (campo) => <CamposFiltroActividad {...campo} rotuloUnidad={rotuloUnidad} rotuloArea={rotuloArea} /> : undefined}
           alcanceInicial={conAlcance ? alcanceSearchDe(scope) : undefined}
+          secuencia={
+            secuencia && { ...secuencia, opciones: { ...secuencia.opciones, conSedeJornada: !conAlcance } }
+          }
         />
       </SearchQueryBar>
     </div>

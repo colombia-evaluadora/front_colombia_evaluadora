@@ -355,13 +355,23 @@ export function DialogPaqueteSoporte({ matricula, onOpenChange }: { matricula: M
 }
 
 /** Documentos de una matrícula Cursando: hoja de matrícula, constancia, carné y paquete de soporte (fila y detalle). */
-export function AccionesDocumentos({ matricula, modo = "icon" }: { matricula: Matricula; modo?: "icon" | "button" | "menu" }) {
+export function AccionesDocumentos({
+  matricula,
+  modo = "icon",
+  motivoInactiva,
+}: {
+  matricula: Matricula
+  modo?: "icon" | "button" | "menu"
+  /** En la fila: si no aplica, se ven inactivas (van al ⋮) en vez de desaparecer. */
+  motivoInactiva?: string | null
+}) {
   const enMenu = useEnMenuAcciones()
   const sinConexion = useOnlineOnly().disabled
   const { notify } = useNotify()
   const hojas = useGenerarHojas()
   const [abierto, setAbierto] = useState<"constancia" | "carne" | "paquete" | null>(null)
-  if (matricula.status !== "Cursando") return null
+  if (matricula.status !== "Cursando" && motivoInactiva === undefined) return null
+  const inactiva = { disabled: Boolean(motivoInactiva), motivoInactiva: motivoInactiva ?? undefined }
   const nombre = nombreDe(matricula)
   const cerrar = (open: boolean) => !open && setAbierto(null)
   const generarHoja = () =>
@@ -451,7 +461,8 @@ export function AccionesDocumentos({ matricula, modo = "icon" }: { matricula: Ma
           label="Generar hoja de matrícula"
           ariaLabel={`Generar hoja de matrícula de ${nombre}`}
           Icon={hojas.isPending ? SpinnerIcon : FileTextIcon}
-          disabled={hojas.isPending}
+          disabled={hojas.isPending || inactiva.disabled}
+          motivoInactiva={inactiva.motivoInactiva}
           onClick={generarHoja}
         />
       </OnlineOnlyAction>
@@ -461,6 +472,7 @@ export function AccionesDocumentos({ matricula, modo = "icon" }: { matricula: Ma
           label="Generar constancia de estudio"
           ariaLabel={`Generar constancia de estudio de ${nombre}`}
           Icon={FilePdfIcon}
+          {...inactiva}
           onClick={() => setAbierto("constancia")}
         />
       </OnlineOnlyAction>
@@ -470,6 +482,7 @@ export function AccionesDocumentos({ matricula, modo = "icon" }: { matricula: Ma
           label="Generar carné estudiantil"
           ariaLabel={`Generar carné estudiantil de ${nombre}`}
           Icon={IdentificationCardIcon}
+          {...inactiva}
           onClick={() => setAbierto("carne")}
         />
       </OnlineOnlyAction>
@@ -479,6 +492,7 @@ export function AccionesDocumentos({ matricula, modo = "icon" }: { matricula: Ma
           label="Generar paquete de soporte"
           ariaLabel={`Generar paquete de soporte de ${nombre}`}
           Icon={FileZipIcon}
+          {...inactiva}
           onClick={() => setAbierto("paquete")}
         />
       </OnlineOnlyAction>

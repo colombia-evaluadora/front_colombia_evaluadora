@@ -42,13 +42,14 @@ export function CampoObservacion({ id, value, onChange, etiqueta, ariaLabel, dis
   )
 }
 
-export function AvisoIaObservacion() {
+export function AvisoIaObservacion({ deIa }: { deIa: boolean }) {
   return (
-    <Alert variant="info">
+    <Alert variant={deIa ? "info" : "warning"}>
       <InfoIcon />
       <AlertDescription>
-        A la IA solo se enviaron las observaciones, la dimensión, el grado y el período; sin nombre, documento ni
-        archivos del estudiante.
+        {deIa
+          ? "A la IA solo se enviaron las observaciones, la dimensión, el grado y el período; sin nombre, documento ni archivos del estudiante."
+          : "La IA no está disponible: el texto son las observaciones registradas, tal cual. Redáctelo antes de confirmar."}
       </AlertDescription>
     </Alert>
   )

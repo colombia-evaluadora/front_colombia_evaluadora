@@ -74,6 +74,7 @@ interface RawMatriculaCore {
   fk_tgrupo: number
   fk_tpadre: number | null
   fk_enfasis: number | null
+  fk_tlv_situacion_academica?: number | null
   sede_nombre: string
   grado_nombre: string
   grupo_nombre: string
@@ -256,8 +257,7 @@ export function toMatriculaDetailResult(ficha: RawMatriculaDetail, gradoValor: n
       email: est.correo_electronico ?? "",
     },
     previousYear: {
-      // El detalle no trae "situación del año anterior".
-      situation: "",
+      situation: toIdString(m.fk_tlv_situacion_academica),
       condition: toIdString(socio.fk_tlv_condicion_promocion),
       previousInstitution: socio.institucion_origen ?? "",
       welfareInstitution: socio.tipo_institucion_origen_nombre ?? "",

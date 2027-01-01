@@ -14,13 +14,13 @@ const numerica = (id: keyof ResumenAsignatura, titulo: string): ColumnDef<Resume
   cell: ({ row }) => <span className="block text-center tabular-nums">{row.original[id]}</span>,
 })
 
-const COLUMNAS: ColumnDef<ResumenAsignatura>[] = [
-  { id: "asignatura", accessorKey: "asignatura", header: "Asignatura", enableSorting: false, meta: { label: "Asignatura", tarjeta: "titulo" } },
+const columnas = (rotuloArea: string): ColumnDef<ResumenAsignatura>[] => [
+  { id: "asignatura", accessorKey: "asignatura", header: rotuloArea, enableSorting: false, meta: { label: rotuloArea, tarjeta: "titulo" } },
   numerica("fallas", "Fallas"),
   numerica("justificadas", "Justificadas"),
   numerica("retrasos", "Retrasos"),
 ]
 
-export function TablaPorAsignatura({ filas }: { filas: ResumenAsignatura[] }) {
-  return <TablaLocal columns={COLUMNAS} data={filas} getRowId={(f) => f.asignatura} />
+export function TablaPorAsignatura({ filas, rotuloArea }: { filas: ResumenAsignatura[]; rotuloArea: string }) {
+  return <TablaLocal columns={columnas(rotuloArea)} data={filas} getRowId={(f) => f.asignatura} />
 }

@@ -200,7 +200,7 @@ export function CamposAdaptacionCuestionario({
                 {mensajeDe("cierre") ? (
                   <FieldError errors={[{ message: mensajeDe("cierre") }]} />
                 ) : (
-                  <FieldDescription>Dentro de las fechas de la actividad.</FieldDescription>
+                  <FieldDescription>Dentro de las fechas programadas.</FieldDescription>
                 )}
               </Field>
             </>

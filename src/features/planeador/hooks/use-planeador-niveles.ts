@@ -1,3 +1,6 @@
+import { rotuloCompuesto } from "@/features/planeador/lib/rotulos-compuestos"
+import { useAuth } from "@/features/auth/hooks/use-auth"
+import { leerNivel } from "@/features/planeador/lib/nivel-recordado"
 import { pluralizarRotulo } from "@/features/academic-management/commons/utils/rotulos"
 import { useActividadesTabsQuery } from "@/features/planeador/api/query/use-actividades-tabs-query"
 import { useDocenteGruposQuery } from "@/features/planeador/api/query/use-docente-grupos-query"
@@ -21,12 +24,15 @@ export function usePlaneadorNiveles({ nivel, rotulo, referente }: Params) {
   const { data: tabs = [], error: errorTabs } = useActividadesTabsQuery()
   const { data: unidadTabs } = useUnidadesTabsQuery()
   const { data: grupos = [] } = useDocenteGruposQuery()
+  const { user } = useAuth()
 
   const nivelPorGrado = new Map(grupos.map((g) => [g.gradoId, g.nivelEnsenanzaNombre]))
   const niveles = nivelesDeTabs(tabs, nivelPorGrado)
   const hayVariosNiveles = niveles.length > 1
   const tabPorRotulo = tabs.find((t) => t.rotulo === rotulo)
-  const nivelId = hayVariosNiveles ? (tabPorRotulo?.referenteId ?? nivel) : undefined
+  // Sin `?nivelEnsenanza=`, el último elegido (§5), si sigue entre los de la carga.
+  const recordado = niveles.find((n) => n.id === leerNivel(user?.id))?.id
+  const nivelId = hayVariosNiveles ? (tabPorRotulo?.referenteId ?? nivel ?? recordado) : undefined
   // Un solo nivel: el de la asignación (las pestañas pueden traer grados del alcance territorial).
   const tabsVisibles = hayVariosNiveles
     ? tabsDeNivel(tabs, nivelId)
@@ -53,8 +59,13 @@ export function usePlaneadorNiveles({ nivel, rotulo, referente }: Params) {
   const tabsDeReferente = nivelId == null && referente != null ? tabsDeNivel(tabs, referente) : []
   const tabsPares = tabsDeReferente.length ? tabsDeReferente : tabsVisibles
 
+  const rotuloArea =
+    rotuloCompuesto(tabsVisibles.map((t) => unidadTabs?.find((u) => u.referenteId === t.referenteId)?.rotuloArea)) ??
+    "Asignatura"
+
   return {
     referentes,
+    rotuloArea,
     tabs,
     unidadTabs,
     grupos,

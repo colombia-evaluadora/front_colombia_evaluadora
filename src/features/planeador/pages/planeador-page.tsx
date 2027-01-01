@@ -1,3 +1,5 @@
+import { recordarNivel } from "@/features/planeador/lib/nivel-recordado"
+import { useAuth } from "@/features/auth/hooks/use-auth"
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
 
@@ -76,11 +78,12 @@ export function PlaneadorPage() {
 }
 
 function PlaneadorPageContent() {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const search = useSearch({ from: planeadorRoute.id })
-  const pestana: PestanaPlaneador = search.pestana === "ejecuciones" ? "ejecuciones" : "calendario"
-  const { puedeCrear, puedeVer, viendoOtroDocente } = usePlaneadorSoloLectura()
+  const { puedeCrear, puedeVer, viendoOtroDocente, planea } = usePlaneadorSoloLectura()
+  const pestana: PestanaPlaneador = !planea || search.pestana === "ejecuciones" ? "ejecuciones" : "calendario"
   const scope = usePlaneadorDocenteScope()
   // Nombre del docente solo si la vista mezcla varios (Coordinador, toda la sede).
   const paginacion = useTablePagination()
@@ -108,6 +111,10 @@ function PlaneadorPageContent() {
   const { tabActiva, nivelId } = datos
   const { data: periodos = [] } = usePlaneadorPeriodosEvaluacionQuery()
   const tabla = usePlaneadorActividadesTabla({
+    grupo: Number(filters.grupo) || undefined,
+    asignatura: Number(filters.area) || undefined,
+    unidad: Number(filters.secuencia) || undefined,
+    periodoEvaluacion: Number(filters.periodoEval) || undefined,
     pares: datos.pares,
     buscar,
     estadosQuery,
@@ -116,7 +123,7 @@ function PlaneadorPageContent() {
     pageSize: paginacion.pageSize,
   })
   const exportar = usePlaneadorExportar({
-    tabActiva,
+    tabs: datos.tabsVisibles,
     pares: datos.pares,
     buscar,
     estado,
@@ -147,7 +154,8 @@ function PlaneadorPageContent() {
       replace: true,
     })
   // Elegir un nivel descarta el `?rotulo=` de una URL vieja, que si no lo seguiría imponiendo.
-  const elegirNivel = (siguiente: number | undefined) =>
+  const elegirNivel = (siguiente: number | undefined) => {
+    recordarNivel(user?.id, siguiente)
     navigate({
       to: planeadorRoute.id,
       search: (prev) => ({
@@ -158,6 +166,7 @@ function PlaneadorPageContent() {
       }),
       replace: true,
     })
+  }
 
   const crear = (destino: Record<string, string | undefined>) =>
     navigate({ to: paths.app.planeadorActividadCrear.getHref(), search: destino })
@@ -166,7 +175,7 @@ function PlaneadorPageContent() {
       to: paths.app.asistenciaManual.getHref(),
       search: {
         fecha: clase.fecha,
-        sede: datos.sede,
+        sede: clase.fk_tsede ?? datos.sede,
         grupo: clase.fk_grupo,
         asignatura: clase.fk_asignatura,
       },
@@ -183,6 +192,7 @@ function PlaneadorPageContent() {
   const pestanas = armarPestanas({
     referentes: datos.referentes,
     nivelId,
+    conCalendario: planea,
     etiquetas: {
       ejecuciones: primeraMayuscula(datos.rotulosPlural || "actividades"),
       secuencias: primeraMayuscula(datos.rotulosUnidadPlural || "unidades temáticas"),
@@ -239,6 +249,8 @@ function PlaneadorPageContent() {
                 clearAllFilters={clearAllFilters}
                 instrumentoOptions={instrumentoOptions}
                 rotuloUnidad={datos.rotuloUnidad}
+                rotuloArea={datos.rotuloArea}
+                conFiltrosDeActividad
               />
             )}
           </div>
@@ -286,7 +298,7 @@ function PlaneadorPageContent() {
         <PlaneadorLecturaBanner className="mb-4" />
         {pestana === "calendario" ? (
           <section
-            aria-label={actividadId ? "Detalle de la actividad" : "Calendario del planeador"}
+            aria-label={actividadId ? "Detalle" : "Calendario del planeador"}
             className="md:flex md:min-h-0 md:flex-1 md:flex-col"
           >
             {detalle ?? (
@@ -318,7 +330,7 @@ function PlaneadorPageContent() {
         ) : (
           // `minmax(0,1fr)` y no `1fr`: `1fr` no baja del mínimo del contenido y una tabla ancha desborda.
           <section
-            aria-label={actividadId ? "Detalle de la actividad" : "Listado de actividades"}
+            aria-label={actividadId ? "Detalle" : "Listado"}
             className="md:flex md:min-h-0 md:flex-1 md:flex-col"
           >
             {detalle ?? (

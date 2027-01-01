@@ -49,6 +49,7 @@ import {
   INSTRUCCIONES_MAX,
   INTENTOS_MAX,
   MENSAJE_CUESTIONARIO_CON_INTENTOS,
+  MENSAJE_CUESTIONARIO_PRIMER_INTENTO,
   PREGUNTAS_MAX,
   preguntaValida,
   textoIntentosIniciados,
@@ -305,12 +306,12 @@ export function CuestionarioSection({
                     </Button>
                   </div>
                 </div>
-                {tieneIntentos && (
-                  <Alert variant="info">
-                    <InfoIcon />
-                    <AlertDescription>{MENSAJE_CUESTIONARIO_CON_INTENTOS}</AlertDescription>
-                  </Alert>
-                )}
+                <Alert variant="info">
+                  <InfoIcon />
+                  <AlertDescription>
+                    {tieneIntentos ? MENSAJE_CUESTIONARIO_CON_INTENTOS : MENSAJE_CUESTIONARIO_PRIMER_INTENTO}
+                  </AlertDescription>
+                </Alert>
               </div>
             )}
 
@@ -373,7 +374,7 @@ export function CuestionarioSection({
                   {mensajeDe("cierre") ? (
                     <FieldError errors={[{ message: mensajeDe("cierre") }]} />
                   ) : (
-                    <FieldDescription>Dentro de las fechas de la actividad.</FieldDescription>
+                    <FieldDescription>Dentro de las fechas programadas.</FieldDescription>
                   )}
                 </Field>
               </div>
@@ -436,7 +437,7 @@ export function CuestionarioSection({
               {!puedeHabilitar && !habilitado && (
                 <p className="text-muted-foreground text-xs">
                   {config == null
-                    ? "Guarde la actividad para poder habilitar el cuestionario."
+                    ? "Guarde los cambios para poder habilitar el cuestionario."
                     : sinGuardar
                       ? "Guarde los cambios para poder habilitar el cuestionario."
                       : null}

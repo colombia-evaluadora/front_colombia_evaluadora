@@ -13,9 +13,10 @@ import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import { TEXTO_FALTANTE } from "@/features/gestion-estudiantil/inclusion/historia/api/types"
 import { useHistoriaQuery } from "@/features/gestion-estudiantil/inclusion/historia/api/use-historia-query"
+import { ContenidoHistoria } from "@/features/gestion-estudiantil/inclusion/historia/components/contenido-historia"
 import { DialogosHistoria, type DialogoHistoria } from "@/features/gestion-estudiantil/inclusion/historia/components/dialogos-historia"
 import { AvisoPiar, ListaDatos, Par } from "@/features/gestion-estudiantil/inclusion/piar/components/ui-piar"
-import { COLOR_ESTADO } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
+import { COLOR_ESTADO, nombreEstado } from "@/features/gestion-estudiantil/inclusion/piar/utils/piar"
 import type { EstadoPiar } from "@/features/gestion-estudiantil/inclusion/piar/api/types"
 import { mensajePiar } from "@/features/gestion-estudiantil/inclusion/piar/utils/errores-piar"
 
@@ -28,7 +29,7 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
   )
 }
 
-/** G.4.HIS.2: cabecera de la historia escolar. El contenido documental está pendiente de especificar. */
+/** G.4.HIS.2: cabecera, faltantes y contenido de la historia escolar. */
 export function HistoriaDetallePage() {
   const { historiaId } = useParams({ strict: false }) as { historiaId: string }
   const id = Number(historiaId)
@@ -85,7 +86,7 @@ export function HistoriaDetallePage() {
                       {data.piar ? (
                         <Link className="text-primary hover:underline" to={paths.app.piarFicha.getHref(data.piar.id)}>
                           <Badge variant="soft" color={COLOR_ESTADO[data.piar.estado_codigo as EstadoPiar] ?? "muted"}>
-                            <span>{data.piar.estado_codigo.replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}</span>
+                            <span>{data.contenido?.piares.find((p) => p.id === data.piar?.id)?.estado_nombre ?? nombreEstado(data.piar.estado_codigo)}</span>
                           </Badge>
                         </Link>
                       ) : (
@@ -107,6 +108,18 @@ export function HistoriaDetallePage() {
                     <p className="text-muted-foreground">Sin faltantes.</p>
                   )}
                 </Seccion>
+                {data.contenido && <ContenidoHistoria contenido={data.contenido} />}
+                {data.contenido_origen && data.recepcion && (
+                  <section className="grid gap-6 border-t pt-6">
+                    <div className="grid gap-1">
+                      <h2 className="text-lg font-semibold">Historia recibida de {data.recepcion.establecimiento_origen}</h2>
+                      <p className="text-sm text-muted-foreground">
+                        En consulta, solo lectura. Los archivos sin enlace se conservan en el establecimiento de origen.
+                      </p>
+                    </div>
+                    <ContenidoHistoria contenido={data.contenido_origen} />
+                  </section>
+                )}
                 {data.recepcion?.confirmada_en && (
                   <Seccion titulo="Recepción">
                     <ListaDatos>

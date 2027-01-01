@@ -1,10 +1,9 @@
 import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { FloppyDiskIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
@@ -76,7 +75,7 @@ export function DialogRegistrarAutorizacion({
         </Field>
 
         <Field className="gap-1.5" data-invalid={(intentado && !confirmado) || undefined}>
-          <FieldLabel>
+          <FieldLabel className="text-sm font-medium normal-case">
             Autorización de tratamiento de datos<span data-required-mark="">*</span>
           </FieldLabel>
           <label className="flex items-start gap-2 text-sm">
@@ -93,25 +92,12 @@ export function DialogRegistrarAutorizacion({
           <FieldDescription>Al autorizar, los datos dejan de verse enmascarados y se podrán modificar.</FieldDescription>
         </Field>
 
-        <DialogFooter>
-          <p className="text-xs text-muted-foreground sm:mr-auto">Los campos marcados con * son obligatorios</p>
-          <Button variant="outline" color="neutral"
-            type="button"
-            disabled={registrar.isPending}
-            onClick={() => onOpenChange(false)}
-          >
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="button" disabled={registrar.isPending} onClick={guardar}>
-            {registrar.isPending ? (
-              <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-            ) : (
-              <FloppyDiskIcon data-icon="inline-start" />
-            )}
-            Registrar autorización
-          </Button>
-        </DialogFooter>
+        <PieDialogoGuardar
+          cambios={acudiente !== matricula.guardian || confirmado}
+          onCerrar={() => onOpenChange(false)}
+          onAccion={guardar}
+          pendiente={registrar.isPending}
+        />
       </DialogContent>
     </Dialog>
   )

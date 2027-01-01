@@ -64,7 +64,8 @@ export function CeldaPonderacion({
 
   if (soloLectura) return <span>{actividad.ponderacion}</span>
 
-  if (actividad.motivoNoEditable) {
+  // Regla 18: un peso vacío (al volver de Promediar) se captura aunque haya resultados.
+  if (actividad.motivoNoEditable && actividad.ponderacion > 0) {
     return <ValorBloqueado valor={actividad.ponderacion} motivo={actividad.motivoNoEditable} />
   }
 

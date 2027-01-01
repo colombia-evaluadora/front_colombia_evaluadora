@@ -11,7 +11,9 @@ import type { ProcesoDetalle } from "@/features/gestion-estudiantil/convivencia/
 import { formatFecha } from "@/features/gestion-estudiantil/commons/utils/formatos"
 import { SiNo } from "@/features/gestion-estudiantil/convivencia/components/si-no"
 import { TextoLargo } from "@/features/gestion-estudiantil/commons/components/texto-largo"
-import { CampoArchivo } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-archivo"
+import { BotonDocumento } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/boton-documento"
+import { borradorDescargos } from "@/features/gestion-estudiantil/convivencia/utils/proceso-borrador"
+import { CampoArchivo }from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-archivo"
 import { CampoFecha } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/campo-fecha"
 import { ConstructorPruebasDescargos } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/constructor-pruebas-descargos"
 import { DialogProcesoShell, ResumenProceso } from "@/features/gestion-estudiantil/convivencia/components/procesos/dialogos/dialog-proceso-shell"
@@ -123,6 +125,9 @@ export function DialogRegistrarDescargos({ proceso: p, onClose }: Props) {
             {e.otros && <FieldError>{e.otros}</FieldError>}
           </Field>
           <ConstructorPruebasDescargos pruebas={v.pruebas} onChange={(pruebas) => set({ pruebas })} errores={e} intento={intento} />
+          <BotonDocumento documento="acta_descargos" procesoId={p.id} borrador={() => borradorDescargos(v)}>
+            Generar acta de descargos
+          </BotonDocumento>
           <CampoArchivo label="Acta de descargos firmada*" ayuda="PDF o imagen; máximo 10 MB." archivos={v.acta} error={e.acta} onChange={(acta) => set({ acta })} />
           <Alert variant="info">
             <InfoIcon aria-hidden="true" />

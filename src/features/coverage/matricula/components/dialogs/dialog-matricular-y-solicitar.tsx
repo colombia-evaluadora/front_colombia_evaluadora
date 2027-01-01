@@ -3,7 +3,7 @@ import { useState } from "react"
 import { CampoAdjunto } from "@/components/campo-adjunto"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 
 const EVIDENCIA_MAX_MB = 10
 
@@ -63,7 +63,7 @@ export function DialogMatricularYSolicitar({
             Cancelar
           </Button>
           <Button type="button" variant="fill" color="primary" size="sm" disabled={saving} aria-busy={saving} onClick={confirmar}>
-            {saving ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : null}
+            {saving ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
             Matricular y solicitar
           </Button>
         </DialogFooter>

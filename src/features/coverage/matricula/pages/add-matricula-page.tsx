@@ -1,5 +1,15 @@
 import { useAsistenteMatricula } from "@/features/coverage/matricula/hooks/use-asistente-matricula"
 import { useEstudianteExistenteQuery } from "@/features/coverage/matricula/api/query/use-estudiante-existente"
+import { useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
+import { usePersonaRegistradaQuery } from "@/features/coverage/matricula/api/query/use-persona-registrada-query"
+import { useCargaRegistrada } from "@/features/coverage/shared/hooks/use-carga-registrada"
+import {
+  conAcudienteRegistrado,
+  conAspiranteRegistrado,
+  idPorNombre,
+  sinAcudienteRegistrado,
+  sinAspiranteRegistrado,
+} from "@/features/coverage/shared/lib/persona-registrada"
 import { DetalleConBusqueda } from "@/components/busqueda-detalle"
 import {
   AvisoCasoReintegracion,
@@ -27,6 +37,9 @@ import { getErrorMessage } from "@/lib/api-client"
 import { QUEUED_MESSAGE } from "@/lib/offline/outbox/engine"
 import { useCreateMatricula } from "@/features/coverage/matricula/api/mutations/create-matricula"
 import { checkMatriculaByDocument } from "@/features/coverage/matricula/api/query/use-matricula-document-check"
+import { useMatriculaPeriodosAbiertosQuery } from "@/features/coverage/matricula/api/query/use-matricula-periodos-abiertos"
+import { anioDePeriodo, matriculaPorRetirar } from "@/features/coverage/matricula/utils/retiro-otro-establecimiento"
+import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useMatriculaFieldConfigQuery } from "@/features/coverage/matricula/api/query/use-matricula-field-config-query"
 import { useEstablecimientoDeSede } from "@/features/coverage/matricula/api/query/use-establecimiento-de-sede"
 import { findMatriculaUsuarioPorDocumento } from "@/features/coverage/matricula/api/query/use-matricula-usuario-por-documento"
@@ -141,6 +154,12 @@ function AddMatriculaPageContent() {
 
   const [existingCheck, setExistingCheck] = useState<MatriculaDocumentCheckResult | null>(null)
   const existingMatricula = existingCheck?.matricula ?? null
+  const sedeId = values.academic.campusId ? Number(values.academic.campusId) : null
+  const { data: jornadas } = useSedeJornadasActivasQuery(sedeId)
+  const jornadaId = jornadas?.find((j) => j.nombre === values.academic.shift)?.id ?? null
+  const { data: periodos } = useMatriculaPeriodosAbiertosQuery(sedeId, jornadaId)
+  const anioDestino = anioDePeriodo(periodos?.find((p) => p.value === values.academic.periodoId)?.label ?? "")
+  const porRetirar = matriculaPorRetirar(existingCheck?.cursandoOtros ?? [], anioDestino)
   // AGR.6 (duplicado) o SOL.1 (sigue Cursando en otra IE): se abren al guardar.
   const [dialogoExistente, setDialogoExistente] = useState<{ tipo: "duplicado" | "solicitar"; mode: "again" | "close" } | null>(null)
 
@@ -195,6 +214,38 @@ function AddMatriculaPageContent() {
   // Reglas 3 y 8: el documento identifica al estudiante; si ya existe, se cargan sus
   // datos de identidad (en solo lectura) y se muestra la verificación.
   const { data: estudianteExistente } = useEstudianteExistenteQuery(values.student.documentNumber)
+  // Bloques 2.3 a 2.13: lo último registrado, completo y editable (Regla 8).
+  const { data: paises } = useMatriculaCatalogQuery("pais")
+  const { data: lenguas } = useMatriculaCatalogQuery("lenguaMaterna")
+  const { data: condiciones } = useMatriculaCatalogQuery("condicionMigratoria")
+  const documentoEstudiante = values.student.documentNumber.trim()
+  const { data: estudianteRegistrado } = usePersonaRegistradaQuery(documentoEstudiante, Boolean(estudianteExistente))
+  useCargaRegistrada({
+    documento: documentoEstudiante,
+    // Con los catálogos listos: país, lengua y condición migratoria llegan por nombre.
+    registrada: estudianteExistente && paises && lenguas && condiciones ? estudianteRegistrado : null,
+    datos: values,
+    cargar: (p) =>
+      setValues((prev) => {
+        const cargado = conAspiranteRegistrado(prev, p, {
+          paisOrigen: idPorNombre(paises, p.paisOrigen),
+          lenguaMaterna: idPorNombre(lenguas, p.lenguaMaterna),
+          condicionMigratoria: idPorNombre(condiciones, p.condicionMigratoria),
+        })
+        if (p.tipoDocumentoId == null) return cargado
+        return { ...cargado, student: { ...cargado.student, documentType: String(p.tipoDocumentoId) } }
+      }),
+    deshacer: (antes) => setValues((prev) => sinAspiranteRegistrado(prev, antes)),
+  })
+  const documentoAcudiente = values.guardian.documentNumber.trim()
+  const { data: acudienteRegistrado } = usePersonaRegistradaQuery(documentoAcudiente, guardianAccountFound === true)
+  useCargaRegistrada({
+    documento: documentoAcudiente,
+    registrada: guardianAccountFound ? acudienteRegistrado : null,
+    datos: values,
+    cargar: (p) => setValues((prev) => conAcudienteRegistrado(prev, p)),
+    deshacer: (antes) => setValues((prev) => sinAcudienteRegistrado(prev, antes)),
+  })
   // AGR.2: viene de un traslado y el grado elegido es otro.
   const traslado = estudianteExistente?.traslado ?? null
   const gradoDistintoTraslado = Boolean(
@@ -303,7 +354,8 @@ function AddMatriculaPageContent() {
           setStudentAccountFound(true)
           pkUsuarioEstudianteRef.current = found.pkTusuario
           setValues((prev) => {
-            const { firstName, secondName, lastName, secondLastName, birthDate, gender } = prev.student
+            // Si ya se precargó por el documento, lo anterior es lo que había antes de eso.
+            const { firstName, secondName, lastName, secondLastName, birthDate, gender } = antesPrecarga.current ?? prev.student
             preMatchEstudianteRef.current = {
               student: { firstName, secondName, lastName, secondLastName, birthDate, gender },
               studentContact: { phone: prev.studentContact.phone, email: prev.studentContact.email },
@@ -402,21 +454,30 @@ function AddMatriculaPageContent() {
 
   // Estudiante ya registrado: se precarga el acudiente de su última matrícula, si aún no hay otro.
   const ultimoAcudiente = estudianteExistente?.ultimoAcudiente ?? null
+  // Lo que había antes de precargarlo: si cambian el documento del estudiante, se devuelve.
+  const acudientePrecargado = useRef<{
+    documento: string
+    antes: Pick<CreateMatriculaInput["guardian"], "documentType" | "documentNumber" | "relationship">
+  } | null>(null)
   useEffect(() => {
-    if (!ultimoAcudiente?.documento) return
-    setValues((prev) =>
-      prev.guardian.documentNumber.trim()
-        ? prev
-        : {
-            ...prev,
-            guardian: {
-              ...prev.guardian,
-              documentType: ultimoAcudiente.tipoDocumentoId || prev.guardian.documentType,
-              documentNumber: ultimoAcudiente.documento,
-              relationship: ultimoAcudiente.parentescoId || prev.guardian.relationship,
-            },
-          },
-    )
+    const { documentType, documentNumber, relationship } = values.guardian
+    const precargado = acudientePrecargado.current
+    acudientePrecargado.current = null
+    const antes =
+      precargado && documentNumber.trim() === precargado.documento
+        ? precargado.antes
+        : { documentType, documentNumber, relationship }
+    if (ultimoAcudiente?.documento && !antes.documentNumber.trim()) {
+      acudientePrecargado.current = { documento: ultimoAcudiente.documento.trim(), antes }
+      const precarga = {
+        documentType: ultimoAcudiente.tipoDocumentoId || antes.documentType,
+        documentNumber: ultimoAcudiente.documento,
+        relationship: ultimoAcudiente.parentescoId || antes.relationship,
+      }
+      setValues((prev) => ({ ...prev, guardian: { ...prev.guardian, ...precarga } }))
+    } else if (precargado) {
+      setValues((prev) => ({ ...prev, guardian: { ...prev.guardian, ...antes } }))
+    }
   }, [ultimoAcudiente])
 
   useEffect(() => {
@@ -435,6 +496,7 @@ function AddMatriculaPageContent() {
     setValues(blank)
     antesPrecarga.current = null
     docPrecargado.current = ""
+    acudientePrecargado.current = null
     setFiles(createEmptySupportFiles())
     initialValuesRef.current = blank
     setMissingFields([])
@@ -484,12 +546,12 @@ function AddMatriculaPageContent() {
       const periodoElegido = values.academic.periodoId
       const mismoPeriodo =
         !periodoElegido || !existingCheck?.periodo || String(existingCheck.periodo.id) === periodoElegido
-      // AGR.6: mismo grado y período no se puede; si sigue Cursando en otra IE, se matricula y se pide el retiro (SOL.1).
+      // AGR.6: mismo grado y período no se puede; si sigue Cursando ese año en otra IE, se matricula y se pide el retiro (SOL.1).
       if (String(existingMatricula.grade) === values.academic.grade && mismoPeriodo) {
         setDialogoExistente({ tipo: "duplicado", mode })
         return
       }
-      if (existingCheck?.otroEstablecimiento && existingMatricula.status === "Cursando") {
+      if (porRetirar) {
         setDialogoExistente({ tipo: "solicitar", mode })
         return
       }
@@ -507,7 +569,7 @@ function AddMatriculaPageContent() {
         evidenciaRetiro: evidenciaRetiro ?? null,
       },
       {
-        onSuccess: async ({ matricula, failedOtherDocuments, asignaturasError, retiroError, queued }) => {
+        onSuccess: async ({ matricula, failedOtherDocuments, asignaturasError, retiroError, contactoError, queued }) => {
           setDialogoExistente(null)
           // Sin conexión: el alta completa (con sus archivos y la solicitud de retiro) quedó en la
           // cola y se envía sola al reconectar; la homologación se ofrece después, desde Editar.
@@ -523,13 +585,24 @@ function AddMatriculaPageContent() {
           }
           // La matrícula ya existe: si falló la solicitud de retiro, se avisa y se sigue.
           if (retiroError) {
-            notify(`Estudiante matriculado, pero no se envió la solicitud de retiro: ${retiroError}`, {
+            queueNotice(`Estudiante matriculado, pero no se envió la solicitud de retiro: ${retiroError}`, {
               variant: "error",
             })
+            navigate({ to: paths.app.coberturaMatriculaEditar.getHref(matricula.id) })
+            return
+          }
+          if (contactoError) {
+            queueNotice(
+              `Estudiante matriculado, pero no se actualizó el teléfono o el correo: ${contactoError} ` +
+                "Corríjalo desde Editar matrícula.",
+              { variant: "error" },
+            )
+            navigate({ to: paths.app.coberturaMatricula.getHref() })
+            return
           }
           if (asignaturasError) {
             // La matrícula ya existe: el resto se corrige desde Editar matrícula.
-            notify(
+            queueNotice(
               `Estudiante matriculado, pero no se guardaron las asignaturas ni la media técnica: ${asignaturasError} ` +
                 "Corríjalo desde Editar matrícula.",
               { variant: "error" },
@@ -620,7 +693,7 @@ function AddMatriculaPageContent() {
           // Miga: la pantalla cuelga de Matrícula (CLAUDE.md §13, encabezado con miga).
           ruta="Matrícula"
           action={
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2 md:justify-end">
               {pendingFields.length > 0 ? (
                 <Button type="button" variant="link" color="primary" size="sm" onClick={showFirstPending}>
                   {pendingFields.length === 1 ? "Ver 1 pendiente" : `Ver ${pendingFields.length} pendientes`}
@@ -754,10 +827,10 @@ function AddMatriculaPageContent() {
         />
       )}
 
-      {existingMatricula && dialogoExistente?.tipo === "solicitar" && (
+      {porRetirar && dialogoExistente?.tipo === "solicitar" && (
         <DialogMatricularYSolicitar
           nombre={nombreEstudiante}
-          institucion={existingMatricula.institution}
+          institucion={porRetirar.institucion}
           saving={saving}
           onCancel={() => setDialogoExistente(null)}
           onConfirm={(evidencia) => crear(dialogoExistente.mode, evidencia)}

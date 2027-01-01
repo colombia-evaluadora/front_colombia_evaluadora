@@ -36,9 +36,9 @@ describe("resolverRotuloUnidad", () => {
 
 describe("mensajeUnidadGuardada", () => {
   it("concuerda el artículo y baja la mayúscula inicial", () => {
-    expect(mensajeUnidadGuardada("creado", "Unidad temática")).toBe("Se ha creado con éxito la unidad temática.")
+    expect(mensajeUnidadGuardada("creado", "Unidad temática")).toBe("Unidad temática guardada.")
     expect(mensajeUnidadGuardada("actualizado", "Proyecto pedagógico")).toBe(
-      "Se ha actualizado con éxito el proyecto pedagógico.",
+      "Proyecto pedagógico actualizado.",
     )
   })
 })

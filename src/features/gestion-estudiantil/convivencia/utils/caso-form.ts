@@ -72,8 +72,8 @@ export function desdeCaso(c: CasoDetalle | undefined): ValoresCaso {
       fk_matricula: e.fk_matricula,
       nombre: e.nombre,
       grado: e.grado_grupo ?? "",
-      rol: String(e.fk_tlv_rol),
-      rolOriginal: String(e.fk_tlv_rol),
+      rol: e.fk_tlv_rol ? String(e.fk_tlv_rol) : "",
+      rolOriginal: e.fk_tlv_rol ? String(e.fk_tlv_rol) : "",
       reportadoSiuce: reportados.has(e.fk_matricula),
     })),
     involucrados: (c?.otros_involucrados ?? []).map((i) => ({
@@ -83,7 +83,7 @@ export function desdeCaso(c: CasoDetalle | undefined): ValoresCaso {
       nombre: i.nombre ?? "",
       tipoDoc: i.fk_tlv_tipo_documento ? String(i.fk_tlv_tipo_documento) : "",
       numDoc: i.numero_documento ?? "",
-      rol: String(i.fk_tlv_rol),
+      rol: i.fk_tlv_rol ? String(i.fk_tlv_rol) : "",
       fk_funcionario: i.fk_funcionario,
     })),
     motivo: "",
@@ -194,26 +194,48 @@ export function corregirFechasInput(casoId: number, v: ValoresCaso): CorregirFec
   }
 }
 
-/** Body de modificar: los datos y el diff de personas frente a lo guardado, que van por sus endpoints propios. */
+// Con el rol: quitar a alguien y volver a agregarlo con otro rol es un cambio, no un reintento.
+const claveInvolucrado = (funcionario: number | null, tipo: number, nombre: string | null, numero: string | null, rol: number) =>
+  `${rol}|${funcionario != null ? `f:${funcionario}` : `${tipo}|${(nombre ?? "").trim()}|${(numero ?? "").trim()}`}`
+
+/**
+ * Body de modificar: los datos y el diff de personas frente a lo guardado, que van por sus endpoints propios. Las
+ * personas se reconocen por lo que son, no por el id de la fila: si un guardado anterior falló a mitad y el detalle
+ * se recargó, el reintento no vuelve a agregar las que ya quedaron.
+ */
 export function actualizarCasoInput(
   caso: CasoDetalle,
   v: ValoresCaso,
   secuelas: boolean,
   fechasCambiaron: boolean,
 ): ActualizarCasoInput {
-  const actuales = new Set(v.estudiantes.map((e) => e.id).filter(Boolean))
+  const guardados = new Map((caso.estudiantes ?? []).map((e) => [e.fk_matricula, e]))
+  const elegidos = new Set(v.estudiantes.map((e) => e.fk_matricula))
   const invActuales = new Set(v.involucrados.map((i) => i.id).filter(Boolean))
+  const porClave = new Map(
+    (caso.otros_involucrados ?? [])
+      .filter((i) => !invActuales.has(i.id))
+      .map((i) => [claveInvolucrado(i.fk_funcionario, i.fk_tlv_tipo_involucrado, i.nombre, i.numero_documento, i.fk_tlv_rol), i.id]),
+  )
+  const invNuevos = v.involucrados.filter((i) => !i.id).map(toInvolucradoInput)
+  const yaGuardado = (i: (typeof invNuevos)[number]) =>
+    porClave.get(claveInvolucrado(i.fk_funcionario, i.fk_tlv_tipo_involucrado, i.nombre, i.numero_documento, i.fk_tlv_rol))
+  for (const i of invNuevos) {
+    const id = yaGuardado(i)
+    if (id != null) invActuales.add(id)
+  }
   return {
     casoId: caso.id,
     datos: { ...datosDeCaso(v, secuelas), NUMERO_SIUCE: numeroSiuceBody(v) },
     soporte: v.soporte[0] ?? null,
     motivoCorreccion: fechasCambiaron ? v.motivo.trim() : null,
-    estudiantesNuevos: v.estudiantes.filter((e) => !e.id).map(toEstudianteInput),
-    estudiantesQuitados: (caso.estudiantes ?? []).filter((e) => !actuales.has(e.id)).map((e) => e.id),
-    rolesCambiados: v.estudiantes
-      .filter((e) => e.id && e.rol !== e.rolOriginal)
-      .map((e) => ({ id: e.id!, fk_tlv_rol: Number(e.rol) })),
-    involucradosNuevos: v.involucrados.filter((i) => !i.id).map(toInvolucradoInput),
+    estudiantesNuevos: v.estudiantes.filter((e) => !guardados.has(e.fk_matricula)).map(toEstudianteInput),
+    estudiantesQuitados: (caso.estudiantes ?? []).filter((e) => !elegidos.has(e.fk_matricula)).map((e) => e.id),
+    rolesCambiados: v.estudiantes.flatMap((e) => {
+      const g = guardados.get(e.fk_matricula)
+      return g && Number(e.rol) !== g.fk_tlv_rol ? [{ id: g.id, fk_tlv_rol: Number(e.rol) }] : []
+    }),
+    involucradosNuevos: invNuevos.filter((i) => yaGuardado(i) == null),
     involucradosQuitados: (caso.otros_involucrados ?? []).filter((i) => !invActuales.has(i.id)).map((i) => i.id),
   }
 }

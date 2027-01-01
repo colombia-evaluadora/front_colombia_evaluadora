@@ -25,20 +25,20 @@ Ruta `/app/gestion-estudiantil/configuracion`, menú `CONFIGURACION_GE`. Todo es
 | Parámetros de riesgo | `GET`/`PUT /prevencion/parametros` (api de `prevencion/`, compartida) y `GET`/`PUT /prevencion/parametros/causas-reservadas` | `puede_editar` y el `puede_editar` de los parámetros |
 | Servicio social | `GET`/`PUT /servicio-social/parametros` | `puede_editar` |
 | Seguimiento de remisiones | `GET`/`PUT /configuracion-remisiones/plazo` (hooks de `reintegracion/api`) | `puede_editar` y el `puede_editar` del plazo |
-| Niveles de convivencia | `GET`/`PUT /configuracion/niveles-convivencia` | `puede_editar_umbrales` (Administrador) |
+| Niveles de convivencia | `GET /configuracion/niveles-convivencia` | solo consulta: se cambian con el engranaje de la tarjeta del Inicio (2026-12-30) |
 
 ## Ficheros
 
 - `api/`: `types.ts`, `query-keys.ts`, `query/use-configuracion-query.ts`, `query/use-proceso-query.ts`,
-  `query/use-riesgo-servicio-query.ts`, `mutations/niveles.ts`, `mutations/proceso.ts`, `mutations/riesgo-servicio.ts`.
+  `query/use-riesgo-servicio-query.ts`, `mutations/proceso.ts`, `mutations/riesgo-servicio.ts`.
 - `hooks/`: `use-configuracion-acceso`, `use-establecimiento-configuracion`, `use-sancion-form`, `use-clasificacion-form`,
-  `use-plazos-form`, `use-plazo-remisiones-form`, `use-niveles-form`, `use-parametros-riesgo-form`, `use-servicio-social-form`.
+  `use-plazos-form`, `use-plazo-remisiones-form`, `use-parametros-riesgo-form`, `use-servicio-social-form`.
 - `components/`: `encabezado-configuracion.tsx`, `campo-numerico.tsx`, `catalogo/catalogo-tab.tsx`,
   `riesgo/riesgo-tab.tsx` (movido desde Prevención), `servicio-social/servicio-social-tab.tsx`,
   `remisiones/remisiones-tab.tsx`, `niveles/niveles-tab.tsx`, `proceso-disciplinario/` (`proceso-tab.tsx`,
   `bloque-plazos.tsx`, `columns-proceso.tsx`, `search-sanciones.tsx`, `campos-catalogo.tsx`, `dialog-clasificacion.tsx`,
   `dialog-sancion.tsx`, `dialog-eliminar-proceso.tsx`).
-- `utils/`: `pestana.ts`, `niveles.ts`, `proceso.ts`, `riesgo.ts`, `servicio-social.ts` (cada uno con test). Los errores del backend que son de un campo
+- `utils/`: `pestana.ts`, `proceso.ts`, `riesgo.ts`, `servicio-social.ts` (cada uno con test). Los errores del backend que son de un campo
   (duplicado, longitudes, efecto/duración, sector, días) se muestran inline (`errorBackendACampo`); el resto en banner.
 
 ## Bitácora
@@ -54,6 +54,7 @@ Ruta `/app/gestion-estudiantil/configuracion`, menú `CONFIGURACION_GE`. Todo es
 - 2026-12-21 (QA-151): Nueva/Modificar sanción no pide Fecha de inicio ni Fecha de fin: son de cada decisión (informe §3.5,
   G.10.PRD.SAN.3) y se piden en Registrar decisión y Resolver recurso. Con Tiene duración activo, el modal lo dice bajo
   el interruptor; además, Guardar va deshabilitado sin cambios.
+- 2026-12-30: inasistencias de extraedad no mayores que las de alerta; caída del RA hasta 99,9; guardar causas reservadas sobrevive al remontaje.
 
 ## Pendientes
 

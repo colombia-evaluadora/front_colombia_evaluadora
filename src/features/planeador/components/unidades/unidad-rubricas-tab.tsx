@@ -187,7 +187,7 @@ export function UnidadRubricasTab({ unidad, rotuloUnidad }: { unidad: UnidadTema
         <h4 className="text-sm font-semibold">
           <TituloConAyuda
             titulo={`Criterios de ${rotulo.toLowerCase()}`}
-            ayuda="Cada criterio se describe en todos los niveles de la escala de valoración; las actividades de la unidad usan estos criterios."
+            ayuda="Cada criterio se describe en todos los niveles de la escala de valoración y se usa al calificar."
           />
         </h4>
         <div className="flex flex-wrap items-center gap-4">

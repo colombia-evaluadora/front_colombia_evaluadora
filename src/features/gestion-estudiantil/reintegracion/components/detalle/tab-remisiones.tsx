@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react"
 
+import { BotonExportar } from "@/components/boton-exportar"
 import { DataTable } from "@/components/data-table"
 import { useNotify } from "@/components/notice/notice-context"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -71,11 +72,21 @@ export function TabRemisiones({ casoId }: { casoId: number }) {
     storageKey: "reintegracion-remisiones-column-visibility",
   })
   const cerrar = useCallback(() => setAbierto(null), [])
+  const [exportando, setExportando] = useState(false)
+  const exportar = async () => {
+    setExportando(true)
+    const r = await downloadReport("reintegracion-remisiones", { format: "excel", filters: { CASO: casoId } })
+    setExportando(false)
+    if (r.status !== "ok") notify(r.message, { variant: "error" })
+  }
 
   if (q.isPending) return <Skeleton className="my-4 h-32" />
 
   return (
-    <div className="py-4">
+    <div className="flex flex-col gap-3 py-4">
+      <div className="flex justify-end max-md:justify-start">
+        <BotonExportar disabled={!q.data?.length} cargando={exportando} onClick={exportar} />
+      </div>
       <DataTable
         table={table}
         isPending={false}

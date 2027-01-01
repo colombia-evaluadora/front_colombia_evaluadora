@@ -60,23 +60,47 @@ export function DialogosExpediente({ piar, dialogo, onClose }: DialogoProps) {
           }
         />
       )
-    case "red":
+    case "quitarActividad":
+      return (
+        <FormDialogPiar
+          {...comunes}
+          titulo={`Quitar actividad familiar — ${dialogo.actividad.actividad}`}
+          descripcion="La actividad deja de figurar en el PIAR."
+          confirmar="Quitar"
+          campos={[]}
+          onSubmit={() => ejecutar("patch", `/actividades-familiares/${dialogo.actividad.id}/eliminar`)}
+        />
+      )
+    case "red": {
+      const acudiente = piar.acudiente
+      const esAcudiente = (v: Record<string, string>) => acudiente != null && v.integrante === "ACUDIENTE"
       return (
         <FormDialogPiar
           {...comunes}
           titulo="Agregar red de apoyo"
           confirmar="Agregar"
           campos={[
+            ...(acudiente
+              ? [{ name: "integrante", label: "Integrante", kind: "select" as const, options: [{ value: "ACUDIENTE", label: `Acudiente: ${acudiente.nombre}` }, { value: "OTRO", label: "Otra persona o institución" }] }]
+              : []),
             { name: "tipo", label: "Tipo de integrante", kind: "select", required: true, options: integrantes },
-            { name: "persona", label: "Persona o institución", kind: "texto", required: true, min: 3, max: 150 },
+            { name: "persona", label: "Persona o institución", kind: "texto", required: true, min: 3, max: 150, visible: (v) => !esAcudiente(v) },
             { name: "relacion", label: "Relación con el estudiante", kind: "texto", required: true, min: 3, max: 200, ancho: true },
             texto("apoyo", "Apoyo que proporciona", 1000, { required: true, min: 10 }),
           ]}
           onSubmit={(v) =>
-            ejecutar("post", `/${piar.id}/red-apoyo`, { RED: null, FK_IPO_INTEGRANTE: Number(v.tipo), FK_PADRE: null, PERSONA_INSTITUCION: v.persona, RELACION: v.relacion, APOYO: v.apoyo })
+            ejecutar("post", `/${piar.id}/red-apoyo`, {
+              RED: null,
+              FK_IPO_INTEGRANTE: Number(v.tipo),
+              FK_PADRE: esAcudiente(v) ? (acudiente?.fk_tpadre ?? null) : null,
+              PERSONA_INSTITUCION: esAcudiente(v) ? (acudiente?.nombre ?? v.persona) : v.persona,
+              RELACION: v.relacion,
+              APOYO: v.apoyo,
+            })
           }
         />
       )
+    }
     case "informes": {
       const disponibles = 5 - (piar.informes_profesionales?.length ?? 0)
       return (

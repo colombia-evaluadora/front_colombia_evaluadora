@@ -88,7 +88,8 @@ export interface InscripcionesQueryResponse {
   rows: OpcionInscripcion[]
   pageCount: number
   totalCount: number
-  cuposDisponibles: number
+  /** null sin filas: el back lo repite por fila. */
+  cuposDisponibles: number | null
 }
 
 /** Grupo de admisión y lo que la lista necesita de su configuración (Sección 3.7). */
@@ -164,6 +165,20 @@ export interface InscripcionDetalle {
     etnia: string
     lenguaMaterna: string
     condicionMigratoria: string
+    telefono: string
+    email: string
+    direccion: string
+    barrio: string
+    ubicacion: string
+    lugarResidencia: string
+    /** Ids para precargar Editar; vacíos si no hay dato. */
+    municipioDocumentoId: string
+    municipioNacimientoId: string
+    municipioResidenciaId: string
+    etniaId: string
+    estratoId: string
+    sisbenId: string
+    tipoSangreId: string
   }
   acudiente: {
     parentesco: string
@@ -174,6 +189,16 @@ export interface InscripcionDetalle {
     segundoApellido: string | null
     telefono: string
     email: string
+    direccion: string
+    lugarResidencia: string
+    lugarExpedicion: string
+    municipioDocumentoId: string
+    municipioResidenciaId: string
+    profesion: string
+    entidad: string
+    direccionEntidad: string
+    telefonoEntidad: string
+    cargoEntidad: string
   }
   soportes: SoporteInscripcion[]
   /** Datos socioeconómicos guardados al inscribir; null si no hay o están restringidos. */

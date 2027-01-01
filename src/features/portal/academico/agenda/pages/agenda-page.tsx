@@ -21,7 +21,7 @@ import { portalAgendaRoute } from "@/router"
 
 type Pestana = "calendario" | "proximas" | "resultados"
 
-const AYUDA_RESULTADOS = "Resultado de cada actividad cuando el docente lo registra."
+const ayudaResultados = (ejecucion: string) => `Resultado de cada ${ejecucion.toLowerCase()} cuando el docente lo registra.`
 
 /** Portal › Académico › Agenda (W.1.AGE.1, PRO.1, RES.1 y RES.2): calendario, próximas y resultados del estudiante. */
 export function AgendaPage() {
@@ -76,7 +76,7 @@ function AgendaEstudiante({
             {cantidadProximas != null ? `Próximas (${cantidadProximas})` : "Próximas"}
           </TabsTrigger>
           <TabsTrigger value="resultados">
-            <TituloConAyuda titulo="Resultados" ayuda={AYUDA_RESULTADOS} />
+            <TituloConAyuda titulo="Resultados" ayuda={ayudaResultados(contexto.rotuloEjecucion)} />
           </TabsTrigger>
         </TabsList>
         <TabsContent value="calendario" className="pt-4">
@@ -91,6 +91,7 @@ function AgendaEstudiante({
         </TabsContent>
         <TabsContent value="resultados" className="pt-4">
           <TablaResultados
+            rotulos={{ area: contexto.rotuloArea, ejecucion: contexto.rotuloEjecucion }}
             resultados={resultados.data ?? []}
             formativo={contexto.formativo}
             decimales={contexto.decimales}

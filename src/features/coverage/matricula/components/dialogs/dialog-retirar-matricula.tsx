@@ -87,6 +87,7 @@ export function DialogRetirar({
 
   const uno = matriculas.length === 1
   const conComplementaria = (previa ?? []).filter((p) => p.complementaria)
+  const idsConComplementaria = new Set(conComplementaria.map((p) => p.matriculaId))
   const hoy = new Date()
   const esTraslado = motivos.find((m) => String(m.id) === motivoRetiro)?.nombre === MOTIVO_TRASLADO
   // El back exige que no sea anterior al inicio del período (V179.3): el más tardío de la selección.
@@ -127,6 +128,10 @@ export function DialogRetirar({
           const { variant, texto } = mensajeLote(resultados, (n) =>
             uno && n === 1 ? `${nombreDe(matriculas[0])} quedó Retirado.` : `${plural(n, "matrícula quedó", "matrículas quedaron")} en Retirado.`,
           )
+          if (variant === "error") {
+            setError({ id: Date.now(), message: texto })
+            return
+          }
           notify(texto, { variant })
           onDone?.()
           onOpenChange(false)
@@ -145,9 +150,14 @@ export function DialogRetirar({
           {uno && conComplementaria.length ? <BadgeComplementaria /> : null}
           {porSolicitud ? (
             <p className="inline-flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-              Solicitud de {porSolicitud.establecimiento} · evidencia
-              <PaperclipIcon className="size-4" aria-hidden />
-              {porSolicitud.evidenciaNombre}
+              Solicitud de {porSolicitud.establecimiento}
+              {porSolicitud.evidenciaNombre ? (
+                <>
+                  {" · evidencia"}
+                  <PaperclipIcon className="size-4" aria-hidden />
+                  {porSolicitud.evidenciaNombre}
+                </>
+              ) : null}
             </p>
           ) : null}
         </DialogHeader>
@@ -170,7 +180,7 @@ export function DialogRetirar({
               onChange={(d) => setFecha(formatDateValue(d))}
             />
             <FieldDescription className={cn(intentado && !fechaValida && "text-red")}>
-              {minFecha ? `Entre el inicio del período (${inicioPeriodo}) y hoy.` : "No admite fechas futuras."}
+              {inicioPeriodo ? `Entre el inicio del período (${inicioPeriodo.split("-").reverse().join("/")}) y hoy.` : "No admite fechas futuras."}
             </FieldDescription>
           </Field>
           {porSolicitud ? (
@@ -264,7 +274,7 @@ export function DialogRetirar({
                   const c = conComplementaria[0].complementaria
                   return c ? `Su matrícula complementaria (${c.sede} · ${c.jornada} · ${c.especialidad}) también pasará a Retirado.` : null
                 })()
-              : `${plural(conComplementaria.length, "estudiante tiene", "estudiantes tienen")} matrícula complementaria: también pasará a Retirado.`
+              : `Con matrícula complementaria, que también pasará a Retirado: ${matriculas.filter((m) => idsConComplementaria.has(m.id)).map(nombreDe).join(", ")}.`
             : null}
         </Aviso>
         {/* Regla 12: retirar la complementaria no toca la principal. */}
@@ -299,12 +309,14 @@ interface RetirarMatriculaDialogProps {
   trigger?: "icon" | "button"
   /** Enlace del aviso por inasistencia continua: abre el diálogo al entrar, con esa novedad. */
   porInasistencia?: boolean
+  /** En la fila: si no aplica, se ve inactiva (va al ⋮) en vez de desaparecer. */
+  motivoInactiva?: string | null
 }
 
-export function RetirarMatriculaDialog({ matricula, trigger = "icon", porInasistencia = false }: RetirarMatriculaDialogProps) {
+export function RetirarMatriculaDialog({ matricula, trigger = "icon", porInasistencia = false, motivoInactiva }: RetirarMatriculaDialogProps) {
   const [open, setOpen] = useState(porInasistencia)
   // Solo se retira una matrícula Cursando.
-  if (matricula.status !== "Cursando") return null
+  if (matricula.status !== "Cursando" && motivoInactiva === undefined) return null
   return (
     <>
       <BotonAccion
@@ -313,6 +325,8 @@ export function RetirarMatriculaDialog({ matricula, trigger = "icon", porInasist
         ariaLabel={`Retirar a ${nombreDe(matricula)}`}
         Icon={PersonRemoveIcon}
         onClick={() => setOpen(true)}
+        disabled={Boolean(motivoInactiva)}
+        motivoInactiva={motivoInactiva ?? undefined}
       />
       {open ? (
         <DialogRetirar

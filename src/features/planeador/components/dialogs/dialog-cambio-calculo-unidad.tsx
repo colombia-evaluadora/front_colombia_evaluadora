@@ -19,6 +19,8 @@ interface DialogCambioCalculoUnidadProps {
   unidadId: number
   /** Forma de cálculo destino; `undefined` mantiene el modal cerrado. */
   calculoId: number | undefined
+  /** Rótulo de la pestaña de ejecuciones, en plural («Actividades»). */
+  rotuloPestana: string
   /** Guardando: bloquea ambos botones. */
   pending: boolean
   onCancel: () => void
@@ -40,6 +42,7 @@ function nombresColaboradores(colaboradores: unknown): string[] {
 export function DialogCambioCalculoUnidad({
   unidadId,
   calculoId,
+  rotuloPestana,
   pending,
   onCancel,
   onConfirm,
@@ -83,11 +86,19 @@ export function DialogCambioCalculoUnidad({
             )}
             {data.actividadesARecalcular > 0 && (
               <p className="text-sm">
-                {`Se recalcularán ${data.actividadesARecalcular} ${data.actividadesARecalcular === 1 ? "actividad" : "actividades"}${data.normaliza100 ? " y se normalizará a 100" : ""}.`}
+                {`Se recalcularán los resultados (${data.actividadesARecalcular} en total)${data.normaliza100 ? " y se normalizará a 100" : ""}.`}
+              </p>
+            )}
+            {data.normaliza100 && data.actividadesARecalcular > 0 && (
+              <p className="text-muted-foreground text-sm">
+                Ejemplo: 20, 30 y 50 puntos pasan a 20,0 %, 30,0 % y 50,0 %.
               </p>
             )}
             {colaboradores.length > 0 && (
-              <p className="text-muted-foreground text-sm">Se avisará a: {colaboradores.join(", ")}.</p>
+              <p className="text-muted-foreground text-sm">
+                Se avisará a: {colaboradores.join(", ")}. Su pestaña {rotuloPestana} quedará en solo lectura mientras
+                dura el recálculo.
+              </p>
             )}
           </div>
         )}

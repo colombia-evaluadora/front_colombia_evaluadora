@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import { ControlPointIcon, MagnifyingGlassIcon, PencilIcon, TrashIcon } from "@/components/ui/icons"
+import { ArrowCounterClockwiseIcon, ControlPointIcon, MagnifyingGlassIcon, PencilIcon, TrashIcon } from "@/components/ui/icons"
 import { Field, FieldLabel } from "@/components/ui/field"
 import {
   ComboboxField,
@@ -13,13 +13,21 @@ import {
   ComboboxFieldTrigger,
   ComboboxFieldValue,
 } from "@/components/ui/combobox"
-import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from "@/components/ui/table"
-import { TableSortableHeader, type TableSort } from "@/components/table-sort-header"
+import { type TableSort } from "@/components/table-sort-header"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Pagination } from "@/components/pagination"
 import { AccionesFila } from "@/features/gestion-estudiantil/commons/components/acciones-fila"
+import { getErrorMessage } from "@/lib/api-client"
+import { EvidencesTable } from "@/features/academic-management/curricular-references/components/statements/evidences-table"
+import {
+  articuloDefinidoRotulo,
+  articuloIndefinidoRotulo,
+  deArticuloRotulo,
+  demostrativoRotulo,
+  terminacionRotulo,
+} from "@/features/academic-management/commons/utils/rotulos"
 
-import { toSentenceCase } from "@/features/academic-management/curricular-references/api/ui-mappings"
+import { nombreVisible } from "@/features/academic-management/curricular-references/api/ui-mappings"
 import { useCurricularStatementsQuery } from "@/features/academic-management/curricular-references/api/query/use-curricular-statements"
 import { useCurricularReferenceGradesQuery } from "@/features/academic-management/curricular-references/api/query/use-curricular-reference-grades"
 import {
@@ -107,7 +115,12 @@ export function TabStatements({ reference }: TabStatementsProps) {
 
   // Filtros del panel izquierdo (Grado y Área son además el contexto de un [Nivel 1] nuevo).
   const hasAreas = reference.areas.length > 0
-  const { data: grades = [], isPending: isGradesPending } = useCurricularReferenceGradesQuery(reference.id)
+  const {
+    data: grades = [],
+    isPending: isGradesPending,
+    isError: isGradesError,
+    refetch: refetchGrades,
+  } = useCurricularReferenceGradesQuery(reference.id)
   const [pickedGradeId, setPickedGradeId] = useState<number | null>(null)
   const [pickedAreaId, setPickedAreaId] = useState<number | null>(null)
   const gradeId = grades.some((grade) => grade.id === pickedGradeId) ? pickedGradeId : (grades[0]?.id ?? null)
@@ -120,14 +133,21 @@ export function TabStatements({ reference }: TabStatementsProps) {
   const [pickedStatementId, setPickedStatementId] = useState<number | null>(null)
 
   const filtersReady = !isGradesPending && (grades.length === 0 || gradeId != null)
-  const { data: statements = [], isPending: isStatementsPending } = useCurricularStatementsQuery(
+  const {
+    data: statements = [],
+    isPending: isStatementsPending,
+    isError: isStatementsError,
+    error: statementsError,
+    refetch: refetchStatements,
+  } = useCurricularStatementsQuery(
     reference.id,
     { areaId: hasAreas ? areaId : null, gradeId, search: debouncedSearch },
     { enabled: filtersReady },
   )
   const selectedStatement: CurricularStatement | null =
     statements.find((statement) => statement.id === pickedStatementId) ?? statements[0] ?? null
-  const selectedIndex = selectedStatement ? statements.indexOf(selectedStatement) + 1 : 0
+  const numberOf = (statement: CurricularStatement) => statement.number ?? statements.indexOf(statement) + 1
+  const selectedIndex = selectedStatement ? numberOf(selectedStatement) : 0
 
   // Nivel 2: búsqueda, orden y paginación en el servidor.
   const [evidenceSearch, setEvidenceSearch] = useState("")
@@ -139,7 +159,14 @@ export function TabStatements({ reference }: TabStatementsProps) {
     () => (evidenceSort ? { key: evidenceSort.key, desc: evidenceSort.dir === "desc" } : DEFAULT_EVIDENCES_STATE.sort),
     [evidenceSort],
   )
-  const { data: evidencesPage, isPending: isEvidencesPending } = useCurricularEvidencesQuery({
+  const {
+    data: evidencesPage,
+    isPending: isEvidencesPending,
+    isPlaceholderData: isEvidencesPlaceholder,
+    isError: isEvidencesError,
+    error: evidencesError,
+    refetch: refetchEvidences,
+  } = useCurricularEvidencesQuery({
     statementId: selectedStatement?.id ?? null,
     search: debouncedEvidenceSearch,
     sort,
@@ -154,33 +181,43 @@ export function TabStatements({ reference }: TabStatementsProps) {
     setPageIndex(0)
   }, [selectedStatement?.id, debouncedEvidenceSearch, evidenceSort])
 
+  // Al eliminar lo único de la última página se vuelve a la anterior.
+  const paginaVacia = evidencesPage?.rows.length === 0 && !isEvidencesPlaceholder && pageIndex > 0
+  useEffect(() => {
+    if (paginaVacia) setPageIndex((page) => Math.max(0, page - 1))
+  }, [paginaVacia])
+
   const [manage, setManage] = useState<ManageTarget | null>(null)
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null)
   const closeManage = useCallback(() => setManage(null), [])
   const closeDelete = useCallback(() => setDeleting(null), [])
 
-  const gradeLabels = useMemo(() => Object.fromEntries(grades.map((grade) => [grade.id, toSentenceCase(grade.name)])), [grades])
+  const gradeLabels = useMemo(() => Object.fromEntries(grades.map((grade) => [grade.id, nombreVisible(grade.name)])), [grades])
   const areaLabels = useMemo(
-    () => Object.fromEntries(reference.areas.map((area) => [area.id, toSentenceCase(area.name)])),
+    () => Object.fromEntries(reference.areas.map((area) => [area.id, nombreVisible(area.name)])),
     [reference.areas],
   )
-  const emptyContext = [gradeName ? toSentenceCase(gradeName) : null, hasAreas && areaName ? toSentenceCase(areaName) : null]
+  const emptyContext = [gradeName ? nombreVisible(gradeName) : null, hasAreas && areaName ? nombreVisible(areaName) : null]
     .filter(Boolean)
     .join(" · ")
 
   // Un [Nivel 1] nuevo toma Grado y Área de los filtros: ambos deben tener valor.
-  const canAddStatement = filtersReady && (grades.length === 0 || gradeId != null) && (!hasAreas || areaId != null)
+  const sinGrados = !isGradesPending && !isGradesError && grades.length === 0
+  const canAddStatement = filtersReady && gradeId != null && (!hasAreas || areaId != null)
+  const areaLabel = reference.areaLabel.trim() || "Área o dimensión"
   const contextSuffix = emptyContext ? ` · ${emptyContext}` : ""
 
-  const statementBlocked = `No se puede eliminar: el ${l1} ya se usó en ${sequences}. Puede inactivarlo.`
-  const evidenceBlocked = `No se puede eliminar: el ${l2} ya se usó en ${executions}. Puede inactivarlo.`
+  const bloqueo = (level: string, usadoEn: string) =>
+    `No se puede eliminar: ${articuloDefinidoRotulo(level)} ${enFrase(level)} ya se usó en ${usadoEn}. Puede inactivar${articuloDefinidoRotulo(level) === "la" ? "la" : "lo"}.`
+  const statementBlocked = bloqueo(level1, sequences)
+  const evidenceBlocked = bloqueo(level2, executions)
 
   function manageContext(target: ManageTarget, evidenceNumber?: number) {
     if (target.kind === "evidence") {
       return (
         <>
           {level2}
-          {evidenceNumber != null ? ` ${evidenceNumber}` : ""} del{" "}
+          {evidenceNumber != null ? ` ${evidenceNumber}` : ""} {deArticuloRotulo(level1)}{" "}
           <strong className="text-foreground">
             {level1} {selectedIndex}
           </strong>
@@ -188,7 +225,20 @@ export function TabStatements({ reference }: TabStatementsProps) {
         </>
       )
     }
-    const index = target.item ? statements.findIndex((statement) => statement.id === target.item?.id) + 1 : 0
+    if (!target.item && emptyContext) {
+      const fijos = [
+        gradeName ? "el grado" : null,
+        hasAreas && areaName ? `${articuloDefinidoRotulo(areaLabel)} ${enFrase(areaLabel)}` : null,
+      ].filter(Boolean)
+      return (
+        <>
+          Se agregará a <strong className="text-foreground">{emptyContext}</strong> (filtros elegidos). {capitalize(fijos.join(" y "))} no se{" "}
+          {fijos.length > 1 ? "pueden" : "puede"} cambiar después.
+        </>
+      )
+    }
+    const editado = statements.find((statement) => statement.id === target.item?.id)
+    const index = editado ? numberOf(editado) : 0
     return (
       <>
         {target.item ? (
@@ -223,7 +273,7 @@ export function TabStatements({ reference }: TabStatementsProps) {
             <ComboboxFieldContent>
               {grades.map((grade) => (
                 <ComboboxFieldItem key={grade.id} value={grade.id}>
-                  {toSentenceCase(grade.name)}
+                  {nombreVisible(grade.name)}
                 </ComboboxFieldItem>
               ))}
             </ComboboxFieldContent>
@@ -232,7 +282,7 @@ export function TabStatements({ reference }: TabStatementsProps) {
         {hasAreas ? (
           <Field orientation="vertical" variant="outlined" className="w-full">
             <FieldLabel htmlFor="statement-area">
-              {reference.areaLabel.trim() || "Área o dimensión"}
+              {areaLabel}
               <span className="text-red"> *</span>
             </FieldLabel>
             <ComboboxField
@@ -246,7 +296,7 @@ export function TabStatements({ reference }: TabStatementsProps) {
               <ComboboxFieldContent>
                 {reference.areas.map((area) => (
                   <ComboboxFieldItem key={area.id} value={area.id}>
-                    {toSentenceCase(area.name)}
+                    {nombreVisible(area.name)}
                   </ComboboxFieldItem>
                 ))}
               </ComboboxFieldContent>
@@ -267,7 +317,14 @@ export function TabStatements({ reference }: TabStatementsProps) {
               size="sm"
               className="min-w-0 shrink"
               disabled={!canAddStatement || !canWrite}
-              title={soloEnLinea.tooltip ?? (canAddStatement ? undefined : "Seleccione grado y área para agregar")}
+              title={
+                soloEnLinea.tooltip ??
+                (canAddStatement
+                  ? undefined
+                  : sinGrados
+                    ? "Los niveles de este referente no tienen grados."
+                    : `Seleccione grado${hasAreas ? ` y ${enFrase(areaLabel)}` : ""} para agregar`)
+              }
               onClick={() => setManage({ kind: "statement", item: null })}
             >
               <ControlPointIcon data-icon="inline-start" className="size-5 shrink-0" />
@@ -281,14 +338,36 @@ export function TabStatements({ reference }: TabStatementsProps) {
                 <Skeleton className="h-16 w-full" />
                 <Skeleton className="h-16 w-full" />
               </>
+            ) : (isStatementsError || isGradesError) && statements.length === 0 ? (
+              <div role="alert" className="text-muted-foreground flex flex-col items-center gap-3 rounded-lg border p-4 text-center text-sm">
+                <span className="break-words">
+                  {statementsError ? getErrorMessage(statementsError) : "Ocurrió un error al cargar los datos."}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  color="neutral"
+                  size="sm"
+                  onClick={() => {
+                    if (isGradesError) void refetchGrades()
+                    void refetchStatements()
+                  }}
+                >
+                  <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                  Reintentar
+                </Button>
+              </div>
             ) : statements.length === 0 ? (
               <p className="text-muted-foreground rounded-lg border p-4 text-center text-sm break-words">
                 {debouncedSearch
-                  ? `Ningún ${l1} coincide con la búsqueda.`
-                  : `Aún no hay ${level1}${emptyContext ? ` para ${emptyContext}` : ""}. Use + Agregar ${l1} para crear el primero.`}
+                  ? "No hay resultados para la búsqueda."
+                  : sinGrados
+                    ? "Los niveles de este referente no tienen grados."
+                    : `Aún no hay ${level1}${emptyContext ? ` para ${emptyContext}` : ""}. Use + Agregar ${l1} para crear ${articuloDefinidoRotulo(level1)} primer${terminacionRotulo(level1)}.`}
               </p>
             ) : (
-              statements.map((statement, index) => {
+              statements.map((statement) => {
+                const number = numberOf(statement)
                 const selected = statement.id === selectedStatement?.id
                 const used = (statement.usosUnidades ?? 0) > 0
                 return (
@@ -307,19 +386,20 @@ export function TabStatements({ reference }: TabStatementsProps) {
                     className={cn(
                       "group flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left text-sm transition-colors",
                       selected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40",
+                      !statement.active && "text-muted-foreground",
                     )}
                   >
                     <p className="font-bold">
-                      {level1} {index + 1}
+                      {level1} {number}
                     </p>
-                    <p className="break-words">{statement.text}</p>
+                    <p className="break-words whitespace-pre-line">{statement.text}</p>
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant="soft" color={statement.active ? "success" : "neutral"}>
                         {statement.active ? "Activo" : "Inactivo"}
                       </Badge>
                       <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
                         <AccionesFila
-                          etiqueta={`Acciones del ${level1} ${index + 1}`}
+                          etiqueta={`Acciones ${deArticuloRotulo(level1)} ${level1} ${number}`}
                           acciones={[
                             {
                               id: "editar",
@@ -334,7 +414,8 @@ export function TabStatements({ reference }: TabStatementsProps) {
                             },
                             {
                               id: "eliminar",
-                              label: statement.canDelete === false ? statementBlocked : `Eliminar ${l1}`,
+                              label: `Eliminar ${l1}`,
+                              motivo: statement.canDelete === false ? statementBlocked : null,
                               icon: <TrashIcon />,
                               destructiva: true,
                               onSelect: () =>
@@ -357,11 +438,11 @@ export function TabStatements({ reference }: TabStatementsProps) {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-border">
+        <div className="min-w-0 overflow-hidden rounded-lg border border-border">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-table-screen-title px-4 py-2">
             <p className="min-w-0 flex-1 truncate font-heading text-[17px] font-bold">
               {selectedStatement
-                ? `${capitalize(pluralizarRotulo(l2))} del ${level1} ${selectedIndex}`
+                ? `${capitalize(pluralizarRotulo(l2))} ${deArticuloRotulo(level1)} ${level1} ${selectedIndex}`
                 : capitalize(pluralizarRotulo(l2))}
             </p>
             <div className="flex min-w-0 flex-1 basis-72 items-center justify-end gap-2">
@@ -378,8 +459,13 @@ export function TabStatements({ reference }: TabStatementsProps) {
                 color="primary"
                 size="sm"
                 className="min-w-0 max-w-56"
-                disabled={selectedStatement == null || !canWrite}
-                title={soloEnLinea.tooltip ?? undefined}
+                disabled={selectedStatement == null || !selectedStatement.active || !canWrite}
+                title={
+                  soloEnLinea.tooltip ??
+                  (selectedStatement?.active === false
+                    ? `${level1} ${selectedIndex}: está inactivo y no admite contenido nuevo.`
+                    : undefined)
+                }
                 onClick={() => {
                   setEvidenceNumber(undefined)
                   setManage({ kind: "evidence", item: null })
@@ -392,104 +478,40 @@ export function TabStatements({ reference }: TabStatementsProps) {
           </div>
 
           <div className="p-4">
-            <div className="max-h-[28rem] overflow-y-auto">
-              <Table className="table-fixed">
-                <TableHeader className="sticky top-0 z-10 bg-background">
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="w-16 text-foreground">
-                      <div className="flex justify-center">
-                        <TableSortableHeader title="#" sortKey="numero" sort={evidenceSort} onSortChange={setEvidenceSort} />
-                      </div>
-                    </TableHead>
-                    <TableHead className="text-foreground">
-                      <TableSortableHeader
-                        title={level2}
-                        titleClassName="max-w-40 truncate"
-                        sortKey="texto"
-                        sort={evidenceSort}
-                        onSortChange={setEvidenceSort}
-                      />
-                    </TableHead>
-                    <TableHead className="w-32 text-foreground">
-                      <TableSortableHeader title="Estado" sortKey="estado" sort={evidenceSort} onSortChange={setEvidenceSort} />
-                    </TableHead>
-                    <TableHead className="w-24 text-foreground">
-                      <span className="sr-only">Acciones</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {selectedStatement == null ? (
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={4} className="h-24 text-center text-muted-foreground break-words">
-                        Elija un {l1} para ver sus {pluralizarRotulo(l2)}.
-                      </TableCell>
-                    </TableRow>
-                  ) : isEvidencesPending ? (
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={4}>
-                        <Skeleton className="h-6 w-full" />
-                      </TableCell>
-                    </TableRow>
-                  ) : evidences.length === 0 ? (
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={4} className="h-24 text-center text-muted-foreground break-words">
-                        {debouncedEvidenceSearch
-                          ? `Ningún ${l2} coincide con la búsqueda.`
-                          : `Este ${l1} aún no tiene ${pluralizarRotulo(l2)}. Use + Agregar ${l2} para crear el primero.`}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    evidences.map((evidence) => {
-                      const used = (evidence.usosActividades ?? 0) > 0
-                      return (
-                        <TableRow key={evidence.id}>
-                          <TableCell className="text-center font-bold">{evidence.number}</TableCell>
-                          <TableCell className="whitespace-normal break-words">{evidence.text}</TableCell>
-                          <TableCell>
-                            <Badge
-                              variant="soft"
-                              color={evidence.active ? "success" : "neutral"}
-                              className="rounded-full px-4 py-1.5 text-sm"
-                            >
-                              {evidence.active ? "Activo" : "Inactivo"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <AccionesFila
-                              etiqueta={`Acciones del ${level2} ${evidence.number}`}
-                              acciones={[
-                                {
-                                  id: "editar",
-                                  label: `Editar ${l2}`,
-                                  icon: <PencilIcon />,
-                                  onSelect: () => {
-                                    setEvidenceNumber(evidence.number)
-                                    setManage({
-                                      kind: "evidence",
-                                      item: { id: evidence.id, text: evidence.text, active: evidence.active, used },
-                                    })
-                                  },
-                                  disabled: !canWrite,
-                                },
-                                {
-                                  id: "eliminar",
-                                  label: evidence.canDelete === false ? evidenceBlocked : `Eliminar ${l2}`,
-                                  icon: <TrashIcon />,
-                                  destructiva: true,
-                                  onSelect: () => setDeleting({ id: evidence.id, kind: "evidence" }),
-                                  disabled: !puedeEliminar || soloEnLinea.disabled || evidence.canDelete === false,
-                                },
-                              ]}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <EvidencesTable
+              rows={evidences}
+              pageSize={pageSize}
+              levelLabel={level2}
+              sort={evidenceSort}
+              onSortChange={setEvidenceSort}
+              isPending={selectedStatement != null && isEvidencesPending}
+              isError={isEvidencesError && !evidencesPage}
+              errorMessage={evidencesError ? getErrorMessage(evidencesError) : undefined}
+              onRetry={refetchEvidences}
+              emptyMessage={
+                selectedStatement == null
+                  ? `Elija ${articuloIndefinidoRotulo(level1)} ${l1} para ver sus ${pluralizarRotulo(l2)}.`
+                  : debouncedEvidenceSearch
+                    ? "No hay resultados para la búsqueda."
+                    : `${capitalize(demostrativoRotulo(level1))} ${l1} aún no tiene ${pluralizarRotulo(l2)}. Use + Agregar ${l2} para crear ${articuloDefinidoRotulo(level2)} primer${terminacionRotulo(level2)}.`
+              }
+              canWrite={canWrite}
+              canDelete={puedeEliminar && !soloEnLinea.disabled}
+              blockedReason={evidenceBlocked}
+              onEdit={(evidence) => {
+                setEvidenceNumber(evidence.number)
+                setManage({
+                  kind: "evidence",
+                  item: {
+                    id: evidence.id,
+                    text: evidence.text,
+                    active: evidence.active,
+                    used: (evidence.usosActividades ?? 0) > 0,
+                  },
+                })
+              }}
+              onDelete={(evidence) => setDeleting({ id: evidence.id, kind: "evidence" })}
+            />
             {selectedStatement != null && totalEvidences > 0 && (
               <Pagination
                 pageIndex={pageIndex}
@@ -515,6 +537,8 @@ export function TabStatements({ reference }: TabStatementsProps) {
         curricularReferenceId={reference.id}
         level1Label={level1}
         level2Label={level2}
+        sequences={sequences}
+        executions={executions}
         areaId={hasAreas ? areaId : null}
         gradeId={gradeId}
         statementId={selectedStatement?.id ?? null}

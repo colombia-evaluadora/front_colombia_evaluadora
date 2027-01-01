@@ -1,3 +1,4 @@
+import { EvidenciaSolicitud } from "@/features/coverage/matricula/components/evidencia-solicitud"
 import { useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -8,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { CheckIcon, EyeIcon, PaperclipIcon, PersonRemoveIcon, ProhibitIcon, SpinnerIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
+import { CheckIcon, EyeIcon, PersonRemoveIcon, ProhibitIcon, SpinnerIcon, XCircleIcon, XIcon } from "@/components/ui/icons"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { getErrorMessage } from "@/lib/api-client"
@@ -120,10 +121,7 @@ export function DialogResponderSolicitudRetiro({ matricula, onOpenChange, onDone
                     etiqueta: "Evidencia",
                     ancho: true,
                     valor: (
-                      <span className="inline-flex items-center gap-1">
-                        <PaperclipIcon className="size-4 text-muted-foreground" aria-hidden />
-                        {solicitud.evidenciaNombre}
-                      </span>
+                      <EvidenciaSolicitud nombre={solicitud.evidenciaNombre} archivoId={solicitud.evidenciaArchivoId} />
                     ),
                   },
                 ]}
@@ -210,7 +208,7 @@ export function DialogResponderSolicitudRetiro({ matricula, onOpenChange, onDone
             Cancelar
           </Button>
           <Button type="button" variant="fill" color="primary" size="sm" disabled={responder.isPending} onClick={objetar}>
-            {responder.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : null}
+            {responder.isPending ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
             Enviar objeción
           </Button>
         </DialogFooter>
@@ -332,7 +330,7 @@ export function DialogAnularMatricula({ matricula, onOpenChange, onDone }: Props
             <Aviso
               tono="info"
               titulo={`La entidad territorial cerró la solicitud sin retiro: ${nombre} sigue en ${solicitud.establecimientoOrigen}.${
-                dias != null ? ` Lleva ${dias} ${dias === 1 ? "día" : "días"} sin anular su matrícula.` : ""
+                dias ? ` Lleva ${dias} ${dias === 1 ? "día" : "días"} sin anular su matrícula.` : ""
               }`}
             />
             <CampoSelect
@@ -352,7 +350,9 @@ export function DialogAnularMatricula({ matricula, onOpenChange, onDone }: Props
                   : "Esta matrícula no tiene registros."
               }
             >
-              Dejarán de verse y no se podrán restaurar; quedan en la Bitácora con su copia completa.
+              {lista.length > 0
+                ? "Dejarán de verse y no se podrán restaurar; quedan en la Bitácora con su copia completa."
+                : "Al anularla deja de contar para los cupos y los informes, y queda en la Bitácora."}
             </Aviso>
           </>
         )}

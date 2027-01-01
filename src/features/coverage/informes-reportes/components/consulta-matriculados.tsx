@@ -2,19 +2,17 @@
 
 import { useEffect, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { AccionesFila } from "@/components/acciones-fila"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
-import { TableScreen, TableScreenBody, TableScreenHeader, TableScreenToolbar } from "@/components/layout/table-screen"
+import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { Pagination } from "@/components/pagination"
 import { optionTerm, textTerm, type QuerySyntax } from "@/components/search/query-syntax"
 import { SearchQueryBar } from "@/components/search/search-query-bar"
 import { useQuerySearch } from "@/components/search/use-query-search"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { EyeIcon, FileTextIcon } from "@/components/ui/icons"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 import { publicarColumnasExport } from "@/lib/columnas-export"
@@ -25,12 +23,12 @@ import { coberturaInformesReportesRoute } from "@/router"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { useGradosCatalogQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
 import { fetchGrados, fetchGrupos } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
-import { useMatriculaCatalogQuery, useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
+import { useEstadosMatriculaFiltroQuery, useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { MarcaComplementaria, MatriculaStatusBadge } from "@/features/coverage/matricula/components/insignias-matricula"
 import { AGE_SITUATION_LABELS } from "@/features/coverage/shared/api/ui-mappings"
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
 import { useListaFiltroQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
-import { informesKeys, useMatriculadosQuery, usePeriodosInformeQuery, type Matriculado, type PeriodoInforme } from "@/features/coverage/informes-reportes/api/informes"
+import { informesKeys, SOLO_CONSULTA, useMatriculadosQuery, usePeriodosInformeQuery, usePuedeOperarInformes, type Matriculado, type PeriodoInforme } from "@/features/coverage/informes-reportes/api/informes"
 import type { InformesSearch } from "@/features/coverage/informes-reportes/api/schema"
 import { CertificadoCalificacionesDialog } from "@/features/coverage/informes-reportes/components/certificado-calificaciones-dialog"
 
@@ -40,7 +38,12 @@ const unicos = (valores: (string | number | null)[]) =>
 // Preescolar (grados 0 y anteriores) es de enfoque formativo: sin certificado de calificaciones (Regla 59).
 const esFormativo = (m: Matriculado) => m.grado <= 0
 
-function columnas(gradeLabel: (g: number) => string, onCertificado: (m: Matriculado) => void): ColumnDef<Matriculado>[] {
+function columnas(
+  gradeLabel: (g: number) => string,
+  onCertificado: (m: Matriculado) => void,
+  onVer: (m: Matriculado) => void,
+  puedeOperar: boolean,
+): ColumnDef<Matriculado>[] {
   return [
     {
       id: "documentNumber",
@@ -124,49 +127,24 @@ function columnas(gradeLabel: (g: number) => string, onCertificado: (m: Matricul
       size: 96,
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => (
-        <div className="flex">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                render={<Link to={paths.app.coberturaInformesMatricula.getHref(row.original.id)} />}
-                nativeButton={false}
-                variant="ghost"
-                color="neutral"
-                size="icon-sm"
-                aria-label="Ver detalle"
-              />
-            }
-          >
-            <EyeIcon />
-          </TooltipTrigger>
-          <TooltipContent>Ver detalle</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              // Deshabilitado no recibe el hover: el span lleva el texto emergente.
-              <span>
-                <Button
-                  variant="ghost"
-                  color="neutral"
-                  size="icon-sm"
-                  aria-label="Generar certificado de calificaciones"
-                  disabled={esFormativo(row.original)}
-                  onClick={() => onCertificado(row.original)}
-                >
-                  <FileTextIcon />
-                </Button>
-              </span>
-            }
-          />
-          <TooltipContent>
-            {esFormativo(row.original)
-              ? "Los grados de enfoque formativo no tienen certificado de calificaciones."
-              : "Generar certificado de calificaciones"}
-          </TooltipContent>
-        </Tooltip>
-        </div>
+        <AccionesFila
+          etiqueta={`Acciones de ${row.original.nombres} ${row.original.apellidos}`}
+          acciones={[
+            { id: "ver", label: "Ver detalle", icon: <EyeIcon />, onSelect: () => onVer(row.original) },
+            {
+              id: "certificado",
+              label: "Generar certificado de calificaciones",
+              icon: <FileTextIcon />,
+              onSelect: () => onCertificado(row.original),
+              disabled: !puedeOperar || esFormativo(row.original),
+              motivo: !puedeOperar
+                ? SOLO_CONSULTA
+                : esFormativo(row.original)
+                  ? "Los grados de enfoque formativo no tienen certificado de calificaciones."
+                  : null,
+            },
+          ]}
+        />
       ),
       enableHiding: false,
       enableSorting: false,
@@ -187,8 +165,9 @@ type Borrador = Omit<InformesSearch, "informe" | "page" | "pageSize">
 const CLAVES_TEXTO = ["q", "periodo", "anio", "sede", "jornada", "grado", "grupo", "estado", "tipo", "edad", "metodologia", "nuevo"] as const
 type FiltrosTexto = Record<(typeof CLAVES_TEXTO)[number], string>
 const NUMERICOS = new Set<string>(["anio", "periodo", "grado", "metodologia"])
+const estadoPeriodo = (p: PeriodoInforme) => (p.estado === "CERRADO" ? " (Cerrado)" : " (Abierto)")
 const etiquetaPeriodo = (p: PeriodoInforme) =>
-  `${[p.anio, p.nombre].filter(Boolean).join(" · ")} · ${p.sede} · ${p.jornada}${p.estado === "CERRADO" ? " (Cerrado)" : ""}`
+  `${[p.anio, p.nombre].filter(Boolean).join(" · ")} · ${p.sede} · ${p.jornada}${estadoPeriodo(p)}`
 // Cada campo de la cascada limpia los que dependen de él.
 const CASCADA = ["sede", "anio", "jornada", "periodo", "grado", "grupo"] as const
 
@@ -209,15 +188,21 @@ const COLUMNAS_EXPORT: Record<string, readonly string[]> = {
   nuevo: ["nuevo"],
 }
 
-export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) {
+export function ConsultaMatriculados({ encabezado }: { encabezado: (buscador: ReactNode) => ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const navigate = coberturaInformesReportesRoute.useNavigate()
   const gradeLabel = useMatriculaGradeLabel()
   const [certificado, setCertificado] = useState<Matriculado | null>(null)
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const { data, isPending, isError, error, refetch } = useMatriculadosQuery(search, { pageIndex, pageSize, sorting })
+  const puedeOperar = usePuedeOperarInformes()
   const { table } = useDataTable({
-    columns: columnas(gradeLabel, setCertificado),
+    columns: columnas(
+      gradeLabel,
+      setCertificado,
+      (m) => navigate({ to: paths.app.coberturaInformesMatricula.getHref(m.id) }),
+      puedeOperar,
+    ),
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? -1,
     getRowId: (m) => m.id,
@@ -239,7 +224,9 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
   }, [abierto, search])
 
   const { data: periodos = [] } = usePeriodosInformeQuery()
-  const { data: estados = [] } = useMatriculaStatusOptionsQuery()
+  const { data: todosEstados = [] } = useEstadosMatriculaFiltroQuery()
+  // Las Anuladas no aparecen en la consulta.
+  const estados = todosEstados.filter((e) => e.value !== "Anulado")
   const { data: metodologias = [] } = useMatriculaCatalogQuery("metodologia")
   // Situación de edad: lista SITUACION_EDAD (el valor es el código que filtra el back).
   const { data: edades = [] } = useListaFiltroQuery("SITUACION_EDAD", "codigo")
@@ -323,8 +310,7 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
   return (
     <TableScreen>
       <TableScreenHeader>
-        {encabezado}
-        <TableScreenToolbar>
+        {encabezado(
           <SearchQueryBar
             id="informes-matriculados-buscar"
             placeholder="Buscar por nombre o documento"
@@ -352,7 +338,7 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
                 value={b.periodo ? String(b.periodo) : ""}
                 options={enJornada.map((p) => ({
                   value: String(p.id),
-                  label: `${p.nombre}${b.sede ? "" : ` · ${p.sede}`}${b.jornada ? "" : ` · ${p.jornada}`}${p.estado === "CERRADO" ? " (Cerrado)" : ""}`,
+                  label: `${p.nombre}${b.sede ? "" : ` · ${p.sede}`}${b.jornada ? "" : ` · ${p.jornada}`}${estadoPeriodo(p)}`,
                 }))}
                 onChange={(v) => setCascada("periodo", v)}
               />
@@ -387,8 +373,8 @@ export function ConsultaMatriculados({ encabezado }: { encabezado: ReactNode }) 
               />
               <ComboOpciones id="inf-nuevo" label="Nuevo" todos="Todos" value={b.nuevo ?? ""} options={NUEVO} onChange={(v) => set("nuevo", v)} />
             </div>
-          </SearchQueryBar>
-        </TableScreenToolbar>
+          </SearchQueryBar>,
+        )}
       </TableScreenHeader>
       <TableScreenBody>
         {data ? (

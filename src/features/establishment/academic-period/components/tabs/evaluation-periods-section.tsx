@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode, type RefObject } from "react"
-import { useSearch } from "@tanstack/react-router"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs"
 import {
@@ -103,13 +103,18 @@ export function EvaluationPeriodsSection({
   onPromotionDirtyChange,
 }: EvaluationPeriodsSectionProps) {
   const panel = PANEL_BASE
-  // Controlada (antes `defaultValue`) para que el asistente pueda abrir una
-  // pestaña por su nombre visible (`ABRIR_PESTANA`).
-  // `?tab=` abre una pestaña al llegar (p. ej. "grados" al volver de un grado).
+  // La pestaña vive en `?tab=`: se puede abrir por URL y el asistente la cambia por nombre (`ABRIR_PESTANA`).
   const { tab } = useSearch({ strict: false }) as { tab?: string }
-  const [tabActiva, setTabActiva] = useState(() =>
-    tab && academicPeriodId != null && TABS.some((t) => t.value === tab) ? tab : "general",
-  )
+  const navigate = useNavigate()
+  // Sin guardar el periodo, las demas pestañas no tienen a que colgarse.
+  const sinPeriodo = academicPeriodId == null
+  const tabActiva = tab && !sinPeriodo && TABS.some((t) => t.value === tab) ? tab : "general"
+  const setTabActiva = (value: string) =>
+    navigate({
+      to: ".",
+      search: (prev: Record<string, unknown>) => ({ ...prev, tab: value === "general" ? undefined : value }),
+      replace: true,
+    })
   // Salir de Criterios con cambios sin guardar pide confirmar (descarta al aceptar).
   const [tabPendiente, setTabPendiente] = useState<string | null>(null)
   const cambiarTab = (value: string) => {
@@ -123,8 +128,6 @@ export function EvaluationPeriodsSection({
     }
     setTabActiva(value)
   }
-  // Sin guardar el periodo, las demas pestañas no tienen a que colgarse.
-  const sinPeriodo = academicPeriodId == null
   usePestanasAsistente({
     abrir: (pestana) => {
       const nombre = plegarTexto(pestana)

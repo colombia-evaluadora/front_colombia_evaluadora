@@ -1,6 +1,6 @@
 # Design: Centro de notificaciones
 
-Fuente completa: [`PLAN-comunicaciones.md`](../../../PLAN-comunicaciones.md) §11. Restricción transversal: **solo componentes self-hosted**.
+Fuente completa: [`PLAN-comunicaciones.md`](../../../docs/comunicaciones/PLAN-comunicaciones.md) §11. Restricción transversal: **solo componentes self-hosted**.
 
 ## Context
 

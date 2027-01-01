@@ -22,7 +22,7 @@ vi.mock("@/features/coverage/matricula/api/query/use-matricula-dependent-catalog
   fetchGrados: async () => [{ id: 4, valor: 6 }],
 }))
 vi.mock("@/features/coverage/matricula/api/query/use-matricula-usuario-por-documento", () => ({
-  findMatriculaUsuarioPorDocumento: async () => ({ pkTusuario: 99 }),
+  findMatriculaUsuarioPorDocumento: async () => ({ pkTusuario: 99, phone: "300", email: "ana@example.com" }),
 }))
 vi.mock("@/features/coverage/matricula/api/mutations/to-create-matricula-body", () => ({ toCreateMatriculaBody: () => ({ X: 1 }) }))
 const addMatriculaDocumento = vi.fn()
@@ -41,8 +41,8 @@ import { QueryClient } from "@tanstack/react-query"
 const values = {
   student: { documentType: "1", documentNumber: "123", firstName: "Ana", lastName: "Paz" },
   guardian: { documentType: "1", documentNumber: "456", firstName: "Luis", lastName: "Paz" },
-  studentContact: {},
-  guardianContact: {},
+  studentContact: { phone: "", email: "" },
+  guardianContact: { phone: "", email: "" },
   academic: { campus: "Principal", shift: "Mañana", grade: "6", group: "A" },
 } as never
 
@@ -61,10 +61,30 @@ const ctx = (clave: string) =>
 beforeEach(() => {
   localStorage.clear()
   postMultipart.mockReset()
+  patchMultipart.mockReset()
   addMatriculaDocumento.mockReset()
 })
 
 describe("Matrícula sin conexión: alta compuesta", () => {
+  it("de una persona que ya existía solo actualiza el contacto que cambió", async () => {
+    const h = getOutboxHandler("matricula.crear")!
+    postMultipart.mockResolvedValue({ rows: [{ pk_tmatricula: 51 }] })
+    const conContacto = {
+      ...payload,
+      otros: [],
+      values: {
+        ...(values as object),
+        studentContact: { phone: "300", email: "nuevo@example.com" },
+        guardianContact: { phone: "", email: "ANA@example.com" },
+      },
+    }
+    const r = (await h.send(conContacto as never, ctx("k-contacto"))) as { contactoError?: string }
+    expect(r.contactoError).toBeUndefined()
+    expect(patchMultipart).toHaveBeenCalledTimes(1)
+    expect(patchMultipart.mock.calls[0][0]).toBe("/eval-col/usuarios/99")
+    expect(patchMultipart.mock.calls[0][1]).toMatchObject({ CORREO_ELECTRONICO: "nuevo@example.com", TELEFONO: null })
+  })
+
   it("un reintento no repite la matrícula ya creada: sigue con los documentos que faltaban", async () => {
     const h = getOutboxHandler("matricula.crear")!
     postMultipart.mockResolvedValue({ rows: [{ pk_tmatricula: 50 }] })

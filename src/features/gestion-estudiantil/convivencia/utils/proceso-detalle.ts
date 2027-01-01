@@ -1,6 +1,7 @@
 import type {
   CitacionDTO,
   NotificacionDTO,
+  ProcesoDetalle,
 } from "@/features/gestion-estudiantil/convivencia/api/procesos-types"
 import { formatFecha, formatFechaHora12 } from "@/features/gestion-estudiantil/commons/utils/formatos"
 
@@ -21,6 +22,17 @@ export function textoCitacion(c: CitacionDTO): string {
   ]
     .filter(Boolean)
     .join(" · ")
+}
+
+/** Un «Generar resolución» por acto; la de la decisión también antes de registrarla (documento que se firma). */
+export function itemsResolucion(documentos: ProcesoDetalle["documentos"] | null | undefined) {
+  const actos = [...(documentos?.resoluciones ?? [])]
+  if (documentos?.resolucion && !actos.some((a) => a.fk_recurso == null))
+    actos.unshift({ tipo: "DECISION", fk_recurso: null, etiqueta: "Decisión" })
+  return actos.map((a) => ({
+    fkRecurso: a.fk_recurso,
+    etiqueta: actos.length > 1 && a.etiqueta ? `Generar resolución · ${a.etiqueta}` : "Generar resolución",
+  }))
 }
 
 /** Texto del botón del encabezado según `accion_principal` (código del backend). */

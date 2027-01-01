@@ -82,7 +82,6 @@ export const accesoConfiguracionDb: AccesoConfiguracion = {
   puede_crear: true,
   puede_editar: true,
   puede_eliminar: true,
-  puede_editar_umbrales: true,
 }
 
 export const nivelesConvivenciaDb: NivelesConvivencia = {

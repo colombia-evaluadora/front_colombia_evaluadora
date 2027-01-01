@@ -1,20 +1,22 @@
 "use no memo"
 
 import { useState, type ReactNode } from "react"
-import { Link } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { AccionesFila, type AccionFila } from "@/components/acciones-fila"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { ArrowUUpLeftIcon, CheckCircleIcon, EyeIcon, PencilIcon, SpinnerIcon, UsersIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
+import { CheckCircleIcon, CheckIcon, EyeIcon, FloppyDiskIcon, PencilIcon, SpinnerIcon, UsersIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -36,6 +38,7 @@ import {
   useHistorialHallazgoQuery,
   type Hallazgo,
 } from "@/features/coverage/informes-reportes/api/calidad"
+import { usePuedeGenerarExterno } from "@/features/coverage/informes-reportes/api/reportes-externos"
 import {
   corteElegido,
   MENSAJE_SIN_PARAMETROS,
@@ -44,38 +47,19 @@ import {
   puedeGenerarCalidad,
 } from "@/features/coverage/informes-reportes/lib/calidad-cortes"
 
-type Accion = "JUSTIFICAR" | "MODIFICAR" | "DEVOLVER"
+type Accion = "JUSTIFICAR" | "MODIFICAR"
 const COLOR = { PENDIENTE: "warning", AJUSTADO: "success", JUSTIFICADO: "info" } as const
 const etiqueta = (e: string) => ESTADOS_HALLAZGO.find((x) => x.value === e)?.label ?? e
 
-function Icono({ label, disabled, motivo, children, ...rest }: { label: string; disabled?: boolean; motivo?: string; children: ReactNode } & ({ to: string } | { onClick: () => void })) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          "to" in rest && !disabled ? (
-            <Button render={<Link to={rest.to} />} nativeButton={false} variant="ghost" color="neutral" size="icon-sm" aria-label={label} />
-          ) : (
-            <Button type="button" variant="ghost" color="neutral" size="icon-sm" aria-label={label} disabled={disabled} onClick={"onClick" in rest ? rest.onClick : undefined} />
-          )
-        }
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{disabled && motivo ? `${label}: ${motivo}` : label}</TooltipContent>
-    </Tooltip>
-  )
-}
 
-/** Rol de quien mira: el establecimiento justifica; la entidad territorial devuelve (Sección 3.9). */
-type RolCalidad = "ESTABLECIMIENTO" | "SUPERVISOR" | "ADMINISTRADOR"
-
-function columnas(rol: RolCalidad, onVer: (h: Hallazgo) => void, onAccion: (h: Hallazgo, a: Accion) => void): ColumnDef<Hallazgo>[] {
-  const territorial = rol !== "ESTABLECIMIENTO"
-  // Los duplicados entre circuitos los valora el Administrador territorial; el resto, el establecimiento.
-  const justifica = (h: Hallazgo) => (h.soloTerritorial ? rol === "ADMINISTRADOR" : !territorial)
-  const quienJustifica = (h: Hallazgo) =>
-    h.soloTerritorial ? "lo valora el Administrador territorial" : "justifica el establecimiento"
+function columnas(
+  territorial: boolean,
+  onVer: (h: Hallazgo) => void,
+  onAccion: (h: Hallazgo, a: Accion) => void,
+  onUnificar: (h: Hallazgo) => void,
+): ColumnDef<Hallazgo>[] {
+  // Justifica el establecimiento; devolver y valorar los duplicados entre circuitos es de la entidad territorial, en PIGSE.
+  const justifica = (h: Hallazgo) => !territorial && !h.soloTerritorial
   const c = (key: keyof Hallazgo, label: string, cell?: (h: Hallazgo) => ReactNode): ColumnDef<Hallazgo> => ({
     id: key,
     accessorFn: (h) => h[key],
@@ -109,46 +93,33 @@ function columnas(rol: RolCalidad, onVer: (h: Hallazgo) => void, onAccion: (h: H
       header: () => <span className="sr-only">Acciones</span>,
       cell: ({ row }) => {
         const h = row.original
+        const unificar = h.control !== "C1"
+          ? "Solo en los hallazgos de matrícula duplicada."
+          : !justifica(h)
+            ? "Lo hace el establecimiento."
+            : h.estado === "AJUSTADO"
+              ? "El hallazgo ya está ajustado."
+              : null
+        const justificar = h.estado !== "PENDIENTE" ? "Solo con el hallazgo Pendiente." : justifica(h) ? null : "Lo hace el establecimiento."
+        const modificar = h.estado !== "JUSTIFICADO" ? "Solo con el hallazgo Justificado." : justifica(h) ? null : "Lo hace el establecimiento."
+        const accion = (id: string, label: string, icon: ReactNode, onSelect: () => void, motivo: string | null = null): AccionFila => ({
+          id,
+          label,
+          icon,
+          onSelect,
+          disabled: motivo != null,
+          motivo,
+        })
         return (
-          <div className="flex items-center justify-end gap-1">
-            <Icono label="Ver detalle" onClick={() => onVer(h)}>
-              <EyeIcon />
-            </Icono>
-            {h.control === "C1" && !h.soloTerritorial ? (
-              <Icono
-                label="Unificar estudiantes"
-                to={paths.app.coberturaMatriculaDetalle.getHref(String(h.matriculaId))}
-                disabled={h.estado === "AJUSTADO" || rol === "SUPERVISOR"}
-                motivo={h.estado === "AJUSTADO" ? "el hallazgo ya está ajustado" : "el Supervisor territorial solo consulta"}
-              >
-                <UsersIcon />
-              </Icono>
-            ) : null}
-            <Icono
-              label="Justificar"
-              onClick={() => onAccion(h, "JUSTIFICAR")}
-              disabled={h.estado !== "PENDIENTE" || !justifica(h)}
-              motivo={h.estado !== "PENDIENTE" ? "solo con el hallazgo Pendiente" : quienJustifica(h)}
-            >
-              <CheckCircleIcon />
-            </Icono>
-            <Icono
-              label="Modificar justificación"
-              onClick={() => onAccion(h, "MODIFICAR")}
-              disabled={h.estado !== "JUSTIFICADO" || !justifica(h)}
-              motivo={h.estado !== "JUSTIFICADO" ? "solo con el hallazgo Justificado" : "solo quien justificó"}
-            >
-              <PencilIcon />
-            </Icono>
-            <Icono
-              label="Devolver a pendiente"
-              onClick={() => onAccion(h, "DEVOLVER")}
-              disabled={h.estado !== "JUSTIFICADO" || !territorial}
-              motivo={h.estado !== "JUSTIFICADO" ? "solo con el hallazgo Justificado" : "solo los roles territoriales"}
-            >
-              <ArrowUUpLeftIcon />
-            </Icono>
-          </div>
+          <AccionesFila
+            etiqueta={`Acciones del hallazgo de ${h.estudiante}`}
+            acciones={[
+              accion("ver", "Ver detalle", <EyeIcon />, () => onVer(h)),
+              accion("unificar", "Unificar estudiantes", <UsersIcon />, () => onUnificar(h), unificar),
+              accion("justificar", "Justificar", <CheckCircleIcon />, () => onAccion(h, "JUSTIFICAR"), justificar),
+              accion("modificar", "Modificar justificación", <PencilIcon />, () => onAccion(h, "MODIFICAR"), modificar),
+            ]}
+          />
         )
       },
       enableHiding: false,
@@ -175,12 +146,18 @@ export function CalidadInforme({ encabezado }: { encabezado: ReactNode }) {
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const { data, isPending, isError, error, refetch } = useHallazgosQuery(search, { pageIndex, pageSize })
   const { data: parametros } = useCortesCalidadQuery(search.periodo)
+  const puedeGenerar = usePuedeGenerarExterno()
   const [ver, setVer] = useState<Hallazgo | null>(null)
   const [accion, setAccion] = useState<{ h: Hallazgo; a: Accion } | null>(null)
   const { data: territorial } = useContextoTerritorialQuery()
-  const rol: RolCalidad = !territorial ? "ESTABLECIMIENTO" : /supervisor/i.test(territorial.rol) ? "SUPERVISOR" : "ADMINISTRADOR"
+  const navigate = useNavigate()
   const { table } = useDataTable({
-    columns: columnas(rol, setVer, (h, a) => setAccion({ h, a })),
+    columns: columnas(
+      Boolean(territorial),
+      setVer,
+      (h, a) => setAccion({ h, a }),
+      (h) => navigate({ to: paths.app.coberturaMatriculaDetalle.getHref(String(h.matriculaId)) }),
+    ),
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? -1,
     getRowId: (h) => String(h.hallazgoId),
@@ -220,7 +197,11 @@ export function CalidadInforme({ encabezado }: { encabezado: ReactNode }) {
           isError={isError}
           onRetry={refetch}
           errorMessage={error ? getErrorMessage(error) : undefined}
-          emptyMessage="No hay hallazgos. Elija el período y use Generar para revisar la calidad de la matrícula."
+          emptyMessage={
+            puedeGenerar
+              ? "No hay hallazgos. Elija el período y use Generar para revisar la calidad de la matrícula."
+              : "No hay hallazgos. Los verá cuando el establecimiento genere el informe."
+          }
         />
         {data ? (
           <Pagination
@@ -274,6 +255,7 @@ export function FiltrosCalidad() {
 
 /** Generar (C.4.CAL.1): una generación nueva del período elegido a la fecha de corte. */
 export function GenerarCalidad() {
+  const puede = usePuedeGenerarExterno()
   const search = coberturaInformesReportesRoute.useSearch()
   const { notify } = useNotify()
   const generar = useGenerarCalidad()
@@ -286,6 +268,7 @@ export function GenerarCalidad() {
     setCorte(corteElegido(parametros?.cortes ?? [], search.corte) || new Date().toISOString().slice(0, 10))
     setAbierto(true)
   }
+  if (!puede) return null
   return (
     <>
       <Tooltip>
@@ -400,13 +383,12 @@ function DialogDetalle({ h, onClose }: { h: Hallazgo; onClose: () => void }) {
   )
 }
 
-const TITULOS: Record<Accion, { titulo: string; campo: string; boton: string }> = {
-  JUSTIFICAR: { titulo: "Justificar el hallazgo", campo: "Justificación", boton: "Justificar" },
-  MODIFICAR: { titulo: "Modificar la justificación", campo: "Justificación", boton: "Guardar" },
-  DEVOLVER: { titulo: "Devolver a pendiente", campo: "Observación", boton: "Devolver" },
+const TITULOS: Record<Accion, { titulo: string; campo: string; boton: string; icono: ReactNode }> = {
+  JUSTIFICAR: { titulo: "Justificar el hallazgo", campo: "Justificación", boton: "Justificar", icono: <CheckIcon data-icon="inline-start" /> },
+  MODIFICAR: { titulo: "Modificar la justificación", campo: "Justificación", boton: "Guardar", icono: <FloppyDiskIcon data-icon="inline-start" /> },
 }
 
-/** Justificar (C.4.CAL.2), Modificar (C.4.CAL.2a) o Devolver a pendiente (C.4.CAL.3): texto de 10 a 500. */
+/** Justificar (C.4.CAL.2) o Modificar (C.4.CAL.2a): texto de 10 a 500. */
 function DialogEstado({ h, accion, onClose }: { h: Hallazgo; accion: Accion; onClose: () => void }) {
   const { notify } = useNotify()
   const cambiar = useCambiarEstadoHallazgo()
@@ -428,37 +410,30 @@ function DialogEstado({ h, accion, onClose }: { h: Hallazgo; accion: Accion; onC
             {t.campo}
             <span data-required-mark="">*</span>
           </FieldLabel>
-          <Textarea placeholder="Agregar" kind="texto-largo" id="cal-texto" rows={4} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <Textarea className={TEXTAREA_OUTLINED} placeholder="Agregar" kind="texto-largo" id="cal-texto" rows={4} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
           <FieldDescription>{texto.length} / 500 · Mínimo 10 caracteres. No cambia el dato: para ajustarlo use la acción de su bloque.</FieldDescription>
         </Field>
         {errorEnvio ? <p className="text-sm text-red">{errorEnvio}</p> : null}
-        <DialogFooter className="items-center">
-          <span className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</span>
-          <Button type="button" variant="outline" color="neutral" onClick={onClose} disabled={cambiar.isPending}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            variant="fill"
-            color="primary"
-            disabled={!valido || cambiar.isPending}
-            onClick={() =>
-              cambiar.mutate(
-                { id: h.hallazgoId, accion, texto: texto.trim() },
-                {
-                  onSuccess: () => {
-                    notify(accion === "DEVOLVER" ? "El hallazgo volvió a Pendiente." : "Se guardó la justificación.", { variant: "success" })
-                    onClose()
-                  },
-                  onError: (e) => setErrorEnvio(getErrorMessage(e)),
+        <PieDialogoGuardar
+          cambios={texto !== (accion === "MODIFICAR" ? (h.justificacion ?? "") : "")}
+          onCerrar={onClose}
+          accion={t.boton}
+          icono={t.icono}
+          pendiente={cambiar.isPending}
+          deshabilitado={!valido}
+          onAccion={() =>
+            cambiar.mutate(
+              { id: h.hallazgoId, accion, texto: texto.trim() },
+              {
+                onSuccess: () => {
+                  notify("Se guardó la justificación.", { variant: "success" })
+                  onClose()
                 },
-              )
-            }
-          >
-            {t.boton}
-          </Button>
-        </DialogFooter>
+                onError: (e) => setErrorEnvio(getErrorMessage(e)),
+              },
+            )
+          }
+        />
       </DialogContent>
     </Dialog>
   )

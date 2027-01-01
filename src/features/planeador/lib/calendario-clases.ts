@@ -40,6 +40,28 @@ export function diasConClase(sesiones: SesionCalendario[], inhabiles: ReadonlyMa
   return new Set(sesiones.map((s) => s.fecha).filter((fecha) => !inhabiles.has(fecha)))
 }
 
+/** A.2.CAL.3: solo las clases del nivel elegido (sus pares grado:área); sin pares, todas. */
+export function clasesDelNivel(
+  sesiones: SesionCalendario[],
+  pares: { gradoId: number; asignaturaId: number | null }[] | undefined,
+  gradoDeGrupo: ReadonlyMap<number, number>,
+): SesionCalendario[] {
+  if (!pares) return sesiones
+  return sesiones.filter((s) => {
+    const grado = gradoDeGrupo.get(s.fk_grupo)
+    return pares.some(
+      (p) => (grado == null || p.gradoId === grado) && (p.asignaturaId == null || p.asignaturaId === s.fk_asignatura),
+    )
+  })
+}
+
+/** Con varias sedes, un día solo se marca inhábil si lo es en todas: en las demás hay clase. */
+export function inhabilesEnTodas<T extends { fecha: string }>(porSede: T[][]): T[] {
+  if (porSede.length <= 1) return porSede[0] ?? []
+  const fechas = porSede.map((dias) => new Set(dias.map((d) => d.fecha)))
+  return porSede[0].filter((d) => fechas.every((f) => f.has(d.fecha)))
+}
+
 export function resumenDeDia(clases: SesionCalendario[], hoy: string): ResumenDia {
   let pendientes = 0
   let registradas = 0

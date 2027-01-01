@@ -4,6 +4,7 @@ import { useListaValores } from "@/features/coverage/shared/api/use-lista-valore
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { useNotify } from "@/components/notice/notice-context"
+import { EstadoVacio } from "@/components/estado-vacio"
 import { Button } from "@/components/ui/button"
 import { FilePdfIcon, SpinnerIcon } from "@/components/ui/icons"
 import { Switch } from "@/components/ui/switch"
@@ -12,6 +13,7 @@ import { getErrorMessage } from "@/lib/api-client"
 import { coberturaInformesReportesRoute } from "@/router"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
+import { SOLO_CONSULTA, usePuedeOperarInformes } from "@/features/coverage/informes-reportes/api/informes"
 import {
   useGenerarLibro,
   usePreviaLibroQuery,
@@ -33,9 +35,12 @@ export function ControlesLibro() {
   const listo = Boolean(search.periodo) && search.grado != null
   const previa = usePreviaLibroQuery(search.periodo, search.grado, modo)
   const generar = useGenerarLibro()
+  const puedeOperar = usePuedeOperarInformes()
 
   const unidad = modo === "ESTUDIANTE" ? "estudiante" : "grupo"
-  const ayuda = !listo
+  const ayuda = !puedeOperar
+    ? SOLO_CONSULTA
+    : !listo
     ? "Elija el período y el grado primero"
     : borrador
       ? "Borrador: sin libro, folio ni código QR; no gasta numeración."
@@ -69,7 +74,7 @@ export function ControlesLibro() {
                   variant="fill"
                   color="primary"
                   size="sm"
-                  disabled={!listo || generar.isPending}
+                  disabled={!puedeOperar || !listo || generar.isPending}
                   onClick={() =>
                     generar.mutate(
                       { periodo: search.periodo as number, grado: search.grado as number, modo, borrador },
@@ -100,9 +105,7 @@ export function LibroRegistroInforme({ encabezado }: { encabezado: ReactNode }) 
     <TableScreen>
       <TableScreenHeader>{encabezado}</TableScreenHeader>
       <TableScreenBody>
-        <p className="p-10 text-center text-sm text-muted-foreground">
-          {search.grado != null ? "Genere el libro: sale en PDF." : "Elija el grado y genere el libro."}
-        </p>
+        <EstadoVacio>{search.grado != null ? "Genere el libro: sale en PDF." : "Elija el grado y genere el libro."}</EstadoVacio>
       </TableScreenBody>
     </TableScreen>
   )

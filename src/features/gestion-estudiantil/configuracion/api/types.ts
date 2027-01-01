@@ -4,8 +4,6 @@ export interface AccesoConfiguracion {
   puede_crear: boolean
   puede_editar: boolean
   puede_eliminar: boolean
-  /** Solo el Administrador del establecimiento define los umbrales del nivel de convivencia. */
-  puede_editar_umbrales: boolean
 }
 
 export const ACCESO_NINGUNO: AccesoConfiguracion = {
@@ -13,7 +11,6 @@ export const ACCESO_NINGUNO: AccesoConfiguracion = {
   puede_crear: false,
   puede_editar: false,
   puede_eliminar: false,
-  puede_editar_umbrales: false,
 }
 
 /** `GET /configuracion/niveles-convivencia` (V705); los umbrales llegan NULL sin configurar. */
@@ -23,12 +20,6 @@ export interface NivelesConvivencia {
   umbral_alto: number | string | null
   configurado: boolean
   puede_editar: boolean
-}
-
-export interface GuardarNivelesInput {
-  ESTABLECIMIENTO: number
-  UMBRAL_MEDIO: number | null
-  UMBRAL_ALTO: number | null
 }
 
 /** `GET /proceso-disciplinario/plazos` (V600): días hábiles; sin configurar llegan los predeterminados. */

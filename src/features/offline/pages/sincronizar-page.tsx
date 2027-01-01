@@ -65,7 +65,7 @@ export function SincronizarPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
-      <h1 className="text-xl font-semibold">Sincronizar ahora</h1>
+      <h1 className="text-lg font-semibold">Sincronizar ahora</h1>
       <p className="text-muted-foreground text-sm">
         Sube a la plataforma todo lo que registraste sin conexión ({summary.total} cambios pendientes). Si la
         conexión se corta, vuelve a intentarlo: lo que ya subió no se repite y lo pendiente sigue guardado en este

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { PieDialogoGuardar } from "@/components/pie-dialogo-guardar"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { CharacterCounter } from "@/components/ui/character-counter"
@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/file-upload"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DatePicker } from "@/components/date-picker"
-import { FileUploadOutlinedIcon, FloppyDiskIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
+import { FileUploadOutlinedIcon } from "@/components/ui/icons"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { toSelectItemsMap } from "@/lib/catalog-options"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
@@ -154,10 +154,6 @@ export function DialogCorregirIdentidadEstudiante({ open, onOpenChange, matricul
 
   function guardar() {
     setIntentado(true)
-    if (cambiados.length === 0) {
-      setError({ id: Date.now(), message: "No hay cambios en los datos de identidad." })
-      return
-    }
     if (hayErrores || !motivoId || !motivoValido || !soporte) return
     corregir.mutate(
       {
@@ -361,20 +357,14 @@ export function DialogCorregirIdentidadEstudiante({ open, onOpenChange, matricul
         </FileUpload>
         {intentado && !soporte && <p className="-mt-2 text-xs text-red">Adjunte el soporte de la corrección.</p>}
 
-        <DialogFooter>
-          <Button variant="outline" color="neutral" type="button" size="sm" onClick={() => onOpenChange(false)}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="button" variant="fill" color="primary" size="sm" disabled={corregir.isPending} onClick={guardar}>
-            {corregir.isPending ? (
-              <SpinnerIcon data-icon="inline-start" className="animate-spin" />
-            ) : (
-              <FloppyDiskIcon data-icon="inline-start" />
-            )}
-            Guardar corrección
-          </Button>
-        </DialogFooter>
+        <PieDialogoGuardar
+          cambios={cambiados.length > 0 || motivoId !== "" || motivo.trim() !== "" || soporte != null}
+          onCerrar={() => onOpenChange(false)}
+          accion="Guardar corrección"
+          onAccion={guardar}
+          pendiente={corregir.isPending}
+          deshabilitado={cambiados.length === 0}
+        />
       </DialogContent>
     </Dialog>
   )

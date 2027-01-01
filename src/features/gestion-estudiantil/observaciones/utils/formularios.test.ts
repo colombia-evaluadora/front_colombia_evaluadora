@@ -9,6 +9,7 @@ import {
   MSG_SIN_ESTUDIANTES,
   errorObservacion,
   errorPeriodo,
+  seleccionarGrupo,
   textoConfirmacion,
   textoPeriodo,
   validarObservacion,
@@ -41,6 +42,17 @@ describe("errorObservacion", () => {
     expect(errorObservacion("a".repeat(1001))).toBe(MSG_OBSERVACION_MAX)
     expect(errorObservacion("abcde")).toBeUndefined()
     expect(errorObservacion("a".repeat(1000))).toBeUndefined()
+  })
+})
+
+describe("seleccionarGrupo", () => {
+  const estudiantes = [
+    { fk_tmatricula: 1, fk_tgrupo: 1 },
+    { fk_tmatricula: 2, fk_tgrupo: 1 },
+    { fk_tmatricula: 3, fk_tgrupo: 2 },
+  ]
+  it("suma el grupo sin repetir ni quitar lo elegido", () => {
+    expect(seleccionarGrupo([3, 1], estudiantes, 1)).toEqual([3, 1, 2])
   })
 })
 

@@ -45,8 +45,6 @@ const MENU = {
   areasOficiales: "/app/administracion/areas-oficiales",
   criteriosPrioridad: "/app/administracion/criterios-prioridad",
   superadministradores: "/app/administracion/superadministradores",
-  administradoresTerritoriales: "/app/administracion/administradores-territoriales",
-  supervisoresTerritoriales: "/app/administracion/supervisores-territoriales",
   parametrosEdad: "/app/administracion/parametros-edad",
   parametrosInclusion: "/app/administracion/parametros-inclusion",
   relacionesAlumnoGrupo: "/app/administracion/relaciones-alumno-grupo",
@@ -144,6 +142,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/portal/encuestas/responder/$id": MENU.portalEncuestas,
   // Centro de ayuda: de toda persona con sesión, sin depender de permisos (Sección 13.7).
   "/app/ayuda": ALWAYS,
+  "/app/evidencia/$id": ALWAYS,
   "/app/ayuda/$modulo": ALWAYS,
   "/app/ayuda/$modulo/$articulo": ALWAYS,
 
@@ -193,14 +192,6 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/administracion/superadministradores/nuevo": MENU.superadministradores,
   "/app/administracion/superadministradores/editar/$id": MENU.superadministradores,
   "/app/administracion/superadministradores/detalle/$id": MENU.superadministradores,
-  "/app/administracion/administradores-territoriales": MENU.administradoresTerritoriales,
-  "/app/administracion/administradores-territoriales/nuevo": MENU.administradoresTerritoriales,
-  "/app/administracion/administradores-territoriales/editar/$id": MENU.administradoresTerritoriales,
-  "/app/administracion/administradores-territoriales/detalle/$id": MENU.administradoresTerritoriales,
-  "/app/administracion/supervisores-territoriales": MENU.supervisoresTerritoriales,
-  "/app/administracion/supervisores-territoriales/nuevo": MENU.supervisoresTerritoriales,
-  "/app/administracion/supervisores-territoriales/editar/$id": MENU.supervisoresTerritoriales,
-  "/app/administracion/supervisores-territoriales/detalle/$id": MENU.supervisoresTerritoriales,
   "/app/administracion/parametros-edad": MENU.parametrosEdad,
   "/app/administracion/parametros-inclusion": MENU.parametrosInclusion,
   "/app/administracion/relaciones-alumno-grupo": MENU.relacionesAlumnoGrupo,
@@ -391,6 +382,13 @@ const appLeafRoutes = (Object.values(router.routesById) as RouteLike[])
 /** `$param` → un valor cualquiera: el guard compara URLs concretas. */
 const toConcretePath = (fullPath: string) => fullPath.replace(/\$[^/]+/g, "123")
 
+/** Rutas que además abre otro ítem: el estudiante llega a sus espacios desde el portal (W.19.CUE.1). */
+const TAMBIEN_LAS_ABRE: Record<string, string> = Object.fromEntries(
+  appLeafRoutes
+    .filter((ruta) => ruta.startsWith("/app/comunicaciones/espacios"))
+    .map((ruta) => [ruta, "/app/portal/comunicados"]),
+)
+
 describe("dueño de cada ruta de /app", () => {
   it("toda ruta del router tiene dueño declarado (y no sobran entradas)", () => {
     expect([...appLeafRoutes].sort()).toEqual(Object.keys(ROUTE_OWNERS).sort())
@@ -412,11 +410,13 @@ describe("dueño de cada ruta de /app", () => {
 
     // Su ítem la abre…
     expect(canAccessPath(path, [owner])).toBe(true)
+    const segundo = TAMBIEN_LAS_ABRE[fullPath]
+    if (segundo) expect(canAccessPath(path, [segundo])).toBe(true)
     // …y ningún otro, ni todos los demás juntos.
     expect(
       canAccessPath(
         path,
-        ALL_MENU_URLS.filter((url) => url !== owner && !owner.startsWith(`${url}/`)),
+        ALL_MENU_URLS.filter((url) => url !== owner && url !== segundo && !owner.startsWith(`${url}/`)),
       ),
     ).toBe(false)
   })

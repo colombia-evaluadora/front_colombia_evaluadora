@@ -11,18 +11,6 @@ import { TTL_OFFLINE, offlineMeta, proveedorMeta } from "@/lib/offline/query-met
 import { navigationKeys } from "@/features/navigation/api/query-keys"
 import type { MenuPermission } from "@/features/navigation/api/types/menu-permission"
 // Administración
-import { administradorKeys } from "@/features/administration/administradores-territoriales/api/query-keys"
-import {
-  fetchAdministrador,
-  fetchAdministradores,
-  fetchCatalogos as fetchCatalogosAdministrador,
-} from "@/features/administration/administradores-territoriales/api/query/use-administradores-query"
-import { supervisorKeys } from "@/features/administration/supervisores-territoriales/api/query-keys"
-import {
-  fetchCatalogos as fetchCatalogosSupervisor,
-  fetchSupervisor,
-  fetchSupervisores,
-} from "@/features/administration/supervisores-territoriales/api/query/use-supervisores-query"
 import { superadministradorKeys } from "@/features/administration/superadministradores/api/query-keys"
 import {
   fetchSuperadministradores,
@@ -203,32 +191,6 @@ function listasValorTasks(): PrepareTask[] {
       then: (categorias) => categorias.slice(0, MAX_DETALLES).map((c) => valoresTask(c.categoria)),
     }),
     seed(listaValorKeys.iconos, fetchIconos, meta(), opcional),
-  ]
-}
-
-function supervisoresTasks(): PrepareTask[] {
-  return [
-    seed(supervisorKeys.lista, fetchSupervisores, meta(), {
-      then: (filas) =>
-        filas
-          .slice(0, MAX_DETALLES)
-          .map((s) => seed(supervisorKeys.detalle(s.pkSupervisor), () => fetchSupervisor(s.pkSupervisor), meta(), opcional)),
-    }),
-    seed(supervisorKeys.catalogos, fetchCatalogosSupervisor, meta(), opcional),
-  ]
-}
-
-function administradoresTasks(): PrepareTask[] {
-  return [
-    seed(administradorKeys.lista, fetchAdministradores, meta(), {
-      then: (filas) =>
-        filas
-          .slice(0, MAX_DETALLES)
-          .map((a) =>
-            seed(administradorKeys.detalle(a.pkAdministrador), () => fetchAdministrador(a.pkAdministrador), meta(), opcional),
-          ),
-    }),
-    seed(administradorKeys.catalogos, fetchCatalogosAdministrador, meta(), opcional),
   ]
 }
 
@@ -539,8 +501,6 @@ export function administracionTasks(queryClient: QueryClient, roles: readonly st
       seed(superadministradorKeys.lista, fetchSuperadministradores, meta()),
       seed(superadministradorKeys.tiposDocumento, fetchTiposDocumento, meta(), opcional),
     ]),
-    ...si(app.supervisoresTerritoriales.getHref(), supervisoresTasks),
-    ...si(app.administradoresTerritoriales.getHref(), administradoresTasks),
     ...si(app.criteriosPrioridad.getHref(), () => [
       seed(criterioPrioridadKeys.lista, fetchCriteriosPrioridad, meta()),
       seed(criterioPrioridadKeys.campos, fetchCriterioCampos, meta(), opcional),

@@ -28,7 +28,7 @@ import {
   curricularReferenceStatusBadge,
   curricularReferenceStatusLabel,
   formatLastModifiedDate,
-  toSentenceCase,
+  nombreVisible,
 } from "@/features/academic-management/curricular-references/api/ui-mappings"
 import { ManageCurricularReferenceDialog } from "@/features/academic-management/curricular-references/components/dialogs/dialog-manage"
 import { useEducationLevelsQuery } from "@/features/academic-management/curricular-references/api/query/use-education-levels"
@@ -50,7 +50,8 @@ function Chips({ items }: { items: { id: number; name: string }[] }) {
           color="muted"
           className="rounded-full px-2.5 py-0.5 text-xs normal-case tracking-normal"
         >
-          {item.name}
+          {/* Como nodo: el Badge pasa a minúsculas los textos sueltos. */}
+          <span>{nombreVisible(item.name)}</span>
         </Badge>
       ))}
     </div>
@@ -102,7 +103,9 @@ function CurricularReferenceDetailPageContent() {
   const { curricularReferenceId } = gestionAcademicaReferentesCurricularesDetalleRoute.useParams()
   const id = Number(curricularReferenceId)
 
-  const { data: reference, isPending, isError, error } = useCurricularReferenceQuery(id)
+  // Con un id que no es número la consulta ni se lanza y quedaría «cargando».
+  const idValido = Number.isSafeInteger(id) && id > 0
+  const { data: reference, isPending, isError, error } = useCurricularReferenceQuery(idValido ? id : NaN)
   const [editorOpen, setEditorOpen] = useState(false)
   const soloEnLinea = useOnlineOnly()
   const { puedeEditar } = useMenuPermission("REFERENTES_CURRICULARES")
@@ -126,11 +129,20 @@ function CurricularReferenceDetailPageContent() {
 
       <TableScreenBody>
         <NoticeOutlet className="mb-4" />
-        {isPending ? (
+        {idValido && isPending ? (
           <Skeleton className="h-32 w-full" />
         ) : isError || !reference ? (
-          <div className="rounded-lg border border-border p-6 text-center text-sm text-muted-foreground">
-            {isError ? getErrorMessage(error) : "No fue posible cargar este referente curricular."}
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-6 text-center text-sm text-muted-foreground">
+            {isError ? getErrorMessage(error) : "No se encontró el referente curricular."}
+            <Button
+              type="button"
+              variant="outline"
+              color="neutral"
+              size="sm"
+              onClick={() => navigate({ to: paths.app.gestionAcademicaReferentesCurriculares.getHref() })}
+            >
+              Ir al listado de referentes
+            </Button>
           </div>
         ) : (
           <div className="flex flex-col gap-4 text-sm">
@@ -146,7 +158,7 @@ function CurricularReferenceDetailPageContent() {
                     color="muted"
                     className="rounded-full px-3 py-1 text-sm normal-case tracking-normal"
                   >
-                    {toSentenceCase(level.name)}
+                    <span>{nombreVisible(level.name)}</span>
                   </Badge>
                 ))}
                 <Badge
@@ -216,6 +228,8 @@ function CurricularReferenceDetailPageContent() {
             </Tabs>
 
             <ManageCurricularReferenceDialog
+              // Cada referente con su formulario: al pasar a otro no se arrastran los valores del anterior.
+              key={id}
               open={editorOpen}
               onOpenChange={setEditorOpen}
               curricularReferenceId={id}

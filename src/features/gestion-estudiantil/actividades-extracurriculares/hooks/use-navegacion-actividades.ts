@@ -15,7 +15,11 @@ export function useNavegacionActividades() {
   )
   // Nueva y Modificar son modales sobre la pantalla actual (listado o detalle): se abren con `?nueva` / `?modificar=id`.
   const irNueva = useCallback(
-    () => navigate({ to: paths.app.actividadesExtracurriculares.getHref(), search: { nueva: true } } as never),
+    () =>
+      navigate({
+        to: paths.app.actividadesExtracurriculares.getHref(),
+        search: (prev: Record<string, unknown>) => ({ tab: prev.tab, nueva: true }),
+      } as never),
     [navigate],
   )
   const irActividad = useCallback((id: number) => ir(paths.app.actividadDetalle.getHref(id)), [ir])

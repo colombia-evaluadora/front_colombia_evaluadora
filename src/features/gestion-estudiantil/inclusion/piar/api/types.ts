@@ -106,7 +106,16 @@ export interface Ajuste {
   apoyos_requeridos: string | null
   productos_apoyo: string | null
   seguimientos: Seguimiento[]
-  adaptaciones_planeadas?: { actividad: string; fecha: string | null }[]
+  adaptaciones_planeadas?: {
+    actividad: string
+    fecha: string | null
+    aplicacion?: string
+    fecha_aplicacion?: string | null
+    observacion_aplicacion?: string | null
+    registrado_por?: string | null
+    /** Texto del ajuste con el que se planeó, si desde entonces cambió. */
+    ajuste_usado?: string | null
+  }[]
   /** Solo con acceso sensible: el docente no las recibe. */
   evidencias?: Evidencia[]
 }
@@ -180,6 +189,8 @@ export interface PiarDetalle {
   cierre: { motivo: string; cerrado_en: string; informe_anual: string | null } | null
   anulacion: { anulada: boolean; anulado_en?: string; motivo?: string; anula?: string } | null
   ve_sensible: boolean
+  informe_anual_exigido?: boolean
+  es_preescolar?: boolean
   solo_consulta?: boolean
   fk_tpiar_anterior?: number | null
   origen?: { id: number; establecimiento: string; periodo: string } | null
@@ -198,7 +209,7 @@ export interface PiarDetalle {
   }
   caracterizacion?: { fortalezas: string | null; barreras: string | null; apoyos_utiles: string | null; productos_apoyo: string | null }
   valoracion_pedagogica?: string | null
-  redes_apoyo?: { id: number; tipo_integrante: { id: number; nombre: string }; persona_institucion: string | null; relacion: string | null; apoyo: string | null }[]
+  redes_apoyo?: { id: number; tipo_integrante: { id: number; nombre: string }; fk_tpadre?: number | null; persona_institucion: string | null; relacion: string | null; apoyo: string | null }[]
   informes_profesionales?: { id: number; fk_tarchivo: number; nombre: string; orden: number }[]
   antecedentes?: { id: number; necesidad: string; fecha: string; fuente: string; descripcion: string; apoyo_jornada: string | null; responsable: { id: number; nombre: string } }[]
   documentos_externos?: { id: number; tipo: { id: number; nombre: string }; institucion: string; fecha_documento: string; fecha_recepcion: string; archivo: ArchivoRef }[]
@@ -380,4 +391,6 @@ export interface AvisoSedeRow {
   /** Estado del PIAR o `SIN_PIAR`. */
   piar_estado: string
   fk_tpiar: number | null
+  puede_tomar_a_cargo?: boolean
+  puede_asignar_profesional?: boolean
 }

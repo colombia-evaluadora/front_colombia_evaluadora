@@ -97,13 +97,13 @@ function Contenido({
   return (
     <DialogContent className="sm:max-w-xl">
       <DialogHeader>
-        <DialogTitle>Copiar configuración de {nombrePeriodo(origen)}</DialogTitle>
+        <DialogTitle className="leading-snug">Copiar configuración de {nombrePeriodo(origen)}</DialogTitle>
       </DialogHeader>
       <NoticeBanner notice={aviso} onClose={() => setAviso(null)} variant="error" />
 
       <div className="grid gap-5 text-sm">
         <section className="grid gap-2">
-          <h3 className="font-medium">Valores que se copian</h3>
+          <h3 className="text-sm font-medium">Valores que se copian</h3>
           <dl className="grid grid-cols-2 gap-4 rounded-lg border border-border p-4 sm:grid-cols-4">
             {valores.map(([label, valor]) => (
               <div key={label} className="grid content-start gap-1">

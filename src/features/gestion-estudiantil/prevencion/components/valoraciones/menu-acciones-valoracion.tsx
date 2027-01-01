@@ -35,12 +35,10 @@ interface Props {
 /**
  * Acciones de una fila de Valoraciones y planes (G.8.VAL.3): todas a la vista, las cuatro primeras como iconos
  * en el hover y el resto en el ⋮. La que la bandera del backend no permite va deshabilitada. «Gestionar» (9.11)
- * se habilita con `puede_gestionar` y `fk_gestion_alerta`. Modificar: el listado no trae `puede_modificar`; se habilita para un plan Propuesto o Activo y el
- * detalle (con `puede_modificar`) y el backend deciden.
+ * se habilita con `puede_gestionar` y `fk_gestion_alerta`. Modificar, con el `puede_modificar` del plan.
  */
 export function MenuAccionesValoracion({ fila: f, onAccion }: Props) {
   const tienePlan = f.fk_tprevencion_plan != null
-  const abierto = f.estado_plan === "PROPUESTO" || f.estado_plan === "ACTIVO"
   return (
     <AccionesFila
       etiqueta={`Acciones de ${f.estudiante_nombre}`}
@@ -86,7 +84,7 @@ export function MenuAccionesValoracion({ fila: f, onAccion }: Props) {
           id: "modificar",
           label: "Modificar plan",
           icon: <PencilSimpleIcon />,
-          disabled: !tienePlan || !abierto,
+          disabled: !tienePlan || !f.puede_modificar,
           onSelect: () => onAccion("modificar"),
         },
         {

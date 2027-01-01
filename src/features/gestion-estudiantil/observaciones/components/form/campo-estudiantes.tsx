@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 
+import { Button } from "@/components/ui/button"
 import {
   ComboboxField,
   ComboboxFieldContent,
@@ -14,6 +15,7 @@ import type {
   OpcionEstudianteObservacion,
   OpcionGrupoObservacion,
 } from "@/features/gestion-estudiantil/observaciones/api/types"
+import { seleccionarGrupo } from "@/features/gestion-estudiantil/observaciones/utils/formularios"
 
 interface Props {
   id: string
@@ -29,8 +31,7 @@ interface Props {
 
 /**
  * Estudiantes* (multiselección): matrículas Cursando de los grupos elegidos, con búsqueda por nombre o
- * documento (G.7.NUE.1). Sin «Seleccionar todos» por grupo (decisión del equipo, aunque el md lo
- * pide): para todo el grupo ya está «Dirigida a › Todo el grupo», que además guarda un solo registro.
+ * documento y «Seleccionar todos» por grupo (G.7.NUE.1).
  */
 export function CampoEstudiantes({ id, grupos, estudiantes, cargando, value, error, onChange }: Props) {
   const nombres = useMemo(() => new Map(estudiantes.map((e) => [e.fk_tmatricula, e.estudiante_nombre])), [estudiantes])
@@ -72,6 +73,23 @@ export function CampoEstudiantes({ id, grupos, estudiantes, cargando, value, err
           })}
         </ComboboxFieldContent>
       </ComboboxField>
+      {!sinGrupos && (
+        <div className="flex flex-wrap gap-x-4">
+          {grupos.map((g) => (
+            <Button
+              key={g.fk_tgrupo}
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto p-0"
+              disabled={cargando}
+              onClick={() => onChange(seleccionarGrupo(value, estudiantes, g.fk_tgrupo))}
+            >
+              Seleccionar todos{variosGrupos ? ` de ${g.grado_grupo}` : ""}
+            </Button>
+          ))}
+        </div>
+      )}
       {error ? (
         <FieldError>{error}</FieldError>
       ) : (

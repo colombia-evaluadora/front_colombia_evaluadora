@@ -1,7 +1,6 @@
 import { hashKey, QueryClient } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { administradorKeys } from "@/features/administration/administradores-territoriales/api/query-keys"
 import { areaOficialKeys } from "@/features/administration/areas-oficiales/api/query-keys"
 import { auditKeys } from "@/features/administration/audits/api/query-keys"
 import { conservacionKeys } from "@/features/administration/conservacion-datos/api/query-keys"
@@ -12,7 +11,6 @@ import { parametrosEdadKeys } from "@/features/administration/parametros-edad/ap
 import { relacionesAlumnoGrupoKeys } from "@/features/administration/relaciones-alumno-grupo/api/query-keys"
 import { roleMenuKeys } from "@/features/administration/roles-menus/api/query-keys"
 import { superadministradorKeys } from "@/features/administration/superadministradores/api/query-keys"
-import { supervisorKeys } from "@/features/administration/supervisores-territoriales/api/query-keys"
 import { bitacoraKeys } from "@/features/bitacora/api/query-keys"
 import { BITACORA_MODULO_MENU } from "@/features/bitacora/api/types/bitacora"
 import { filtrosVacios } from "@/features/bitacora/lib/filtros-por-defecto"
@@ -47,8 +45,7 @@ vi.mock("@/features/administration/audits/api/query/use-audits-query", async (or
 
 const ROLES_MENU = [
   "administracion/roles-menus", "administracion/listas-valor", "administracion/areas-oficiales",
-  "administracion/superadministradores", "administracion/supervisores-territoriales",
-  "administracion/administradores-territoriales", "administracion/criterios-prioridad",
+  "administracion/superadministradores", "administracion/criterios-prioridad",
   "administracion/parametros-edad", "administracion/relaciones-alumno-grupo", "administracion/festivos",
   "administracion/conservacion-datos", "registro-de-actividad/sesiones", "comunicaciones/chat",
   "comunicaciones/comunicados", "comunicaciones/comunicados-territorial", "comunicaciones/procesos",
@@ -84,7 +81,6 @@ describe("administracionTasks", () => {
       roleMenuKeys.roles, roleMenuKeys.menus.all, roleMenuKeys.menus.catalogo, listaValorKeys.categorias,
       listaValorKeys.iconos, listaValorKeys.valores("GRADOS"), listaValorKeys.valores("CALENDARIO"),
       areaOficialKeys.lista, superadministradorKeys.lista, superadministradorKeys.tiposDocumento,
-      supervisorKeys.lista, supervisorKeys.catalogos, administradorKeys.lista, administradorKeys.catalogos,
       criterioPrioridadKeys.lista, criterioPrioridadKeys.campos, parametrosEdadKeys.all, relacionesAlumnoGrupoKeys.all,
       festivoKeys.lista, conservacionKeys.politicas, conservacionKeys.modulos, conservacionKeys.establecimientos,
       // Con las claves indefinidas que arman los hooks de filtros.

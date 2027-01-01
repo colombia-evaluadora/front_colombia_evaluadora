@@ -19,6 +19,26 @@ const SPAN = {
   3: "@min-[520px]/zona:col-span-2 @min-[700px]/zona:col-span-3",
 } as const
 
+// Como el prototipo: las tarjetas de una columna se reparten por turnos (1, 2, 3, 1…), así el espacio libre queda al
+// final de las últimas columnas y no entre tarjetas. Clases literales por cada número de columnas.
+const COLUMNA_EN_2 = ["@min-[520px]/zona:col-start-1", "@min-[520px]/zona:col-start-2"]
+const COLUMNA_EN_3 = ["@min-[700px]/zona:col-start-1", "@min-[700px]/zona:col-start-2", "@min-[700px]/zona:col-start-3"]
+const COLUMNA_EN_4 = [
+  "@min-[700px]/zona:col-start-1",
+  "@min-[700px]/zona:col-start-2",
+  "@min-[700px]/zona:col-start-3",
+  "@min-[700px]/zona:col-start-4",
+]
+
+function columnaPorTurno(turno: number, compacta: boolean) {
+  return cn(COLUMNA_EN_2[turno % 2], compacta ? COLUMNA_EN_4[turno % 4] : COLUMNA_EN_3[turno % 3])
+}
+
+function clasesPorTurno(anchos: (keyof typeof SPAN)[], compacta: boolean) {
+  let turno = 0
+  return anchos.map((ancho) => (ancho === 1 ? columnaPorTurno(turno++, compacta) : SPAN[ancho]))
+}
+
 function TarjetaCargando({ titulo }: { titulo: string }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" aria-busy="true">
@@ -80,6 +100,11 @@ export function RejillaTarjetas({
 
   if (celdas.length === 0) return vacio
 
+  const clases = clasesPorTurno(
+    celdas.map(({ consulta }) => (consulta.data && !compacta ? columnasDe(consulta.data) : 1)),
+    compacta,
+  )
+
   return (
     <div className="@container/zona">
       <div
@@ -88,10 +113,10 @@ export function RejillaTarjetas({
           compacta ? "@min-[700px]/zona:grid-cols-4" : "@min-[700px]/zona:grid-cols-3",
         )}
       >
-        {celdas.map(({ pendiente, consulta }) => (
+        {celdas.map(({ pendiente, consulta }, i) => (
           <CeldaMamposteria
             key={`${pendiente.codigo}:${pendiente.matricula ?? ""}`}
-            className={consulta.data && !compacta ? SPAN[columnasDe(consulta.data)] : undefined}
+            className={clases[i]}
           >
             {consulta.data ? (
               <TarjetaInicio

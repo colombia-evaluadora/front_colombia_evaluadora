@@ -118,7 +118,7 @@ export function EmployeeRolesPage() {
           }
         >
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="truncate">Roles y permisos{nombre ? ` — ${nombre}` : ""}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">Roles y permisos{nombre ? ` — ${nombre}` : ""}</span>
             {documento ? (
               <Badge variant="outline" color="neutral" className="tabular-nums">
                 {/* En un nodo, para que el Badge no pase la sigla del documento a minúsculas. */}

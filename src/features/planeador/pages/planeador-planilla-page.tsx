@@ -41,6 +41,7 @@ import {
   useAgrupacionPlanillaOptionsQuery,
   type AgrupacionPlanillaKey,
 } from "@/features/planeador/api/query/use-agrupacion-planilla-catalog"
+import { useUnidadInstrumentoLabel } from "@/features/planeador/lib/unidad-instrumento-label"
 import {
   ROTULO_ACTIVIDAD_FALLBACK,
   rotuloEnMinuscula,
@@ -115,8 +116,9 @@ export function PlaneadorPlanillaPage() {
   // que se pisa con el rótulo real de ESE grado — nunca "Actividad" fijo.
   const { data: rotuloActividad } = useRotuloActividadQuery(filtro?.gradoId, filtro?.asignaturaId)
   const rotulo = rotuloActividad?.rotulo ?? ROTULO_ACTIVIDAD_FALLBACK
+  const rotuloUnidad = useUnidadInstrumentoLabel(filtro?.gradoId)
   const opcionesVerPor = (verPorOptions?.length ? verPorOptions : VER_POR_FALLBACK).map((option) =>
-    option.key === "actividad" ? { ...option, label: rotulo } : option,
+    option.key === "actividad" ? { ...option, label: rotulo } : { ...option, label: rotuloUnidad },
   )
 
   // Recién con Grado, Grupo Y Asignatura elegidos hay contra qué pedir
@@ -242,8 +244,8 @@ export function PlaneadorPlanillaPage() {
           <TableScreenToolbar>
             <SearchQueryBar
               id="buscar-planilla"
-              label={verPor === "unidad" ? "Buscar por unidad" : `Buscar por ${rotuloEnMinuscula(rotulo)}`}
-              placeholder={verPor === "unidad" ? "Buscar unidad" : `Buscar ${rotuloEnMinuscula(rotulo)}`}
+              label={verPor === "unidad" ? `Buscar por ${rotuloUnidad.toLowerCase()}` : `Buscar por ${rotuloEnMinuscula(rotulo)}`}
+              placeholder={verPor === "unidad" ? `Buscar ${rotuloUnidad.toLowerCase()}` : `Buscar ${rotuloEnMinuscula(rotulo)}`}
               value={buscar}
               onValueChange={setBuscar}
               onClearAll={() => setBuscar("")}

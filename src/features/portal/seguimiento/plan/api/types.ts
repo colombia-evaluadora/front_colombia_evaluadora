@@ -40,6 +40,6 @@ export interface ActividadPiar {
 
 /** Acuerdos familiares del PIAR: solo la versión Acordada vigente, solo lectura (W.13.PIA.1). */
 export interface AcuerdosPiar {
-  version: { numero: string; fechaAcuerdo: string; estado: string } | null
+  version: { numero: string; fechaAcuerdo: string; estado: string; compromisosFamilia: string } | null
   actividades: ActividadPiar[]
 }

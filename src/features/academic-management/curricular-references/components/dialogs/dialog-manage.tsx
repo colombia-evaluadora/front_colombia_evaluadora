@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog"
 import { ConfirmDiscardDialog } from "@/components/confirm-discard-dialog"
 import { getErrorMessage } from "@/lib/api-client"
+import { NotaObligatorios } from "@/components/nota-obligatorios"
 import { CurricularReferenceDetailsForm } from "@/features/academic-management/curricular-references/components/forms/form-curricular-reference-details"
 import { paths } from "@/config/paths"
 import { createdReferenceId } from "@/features/academic-management/curricular-references/api/mutations/create"
@@ -44,7 +45,7 @@ import {
 import { contarRotulo } from "@/features/academic-management/curricular-references/utils/plural-label"
 import type { CurricularReferenceDraft } from "@/features/academic-management/curricular-references/api/types/curricular-reference"
 import type { CatalogItem } from "@/features/establishment/employees/api/types/catalog"
-import { useNotify } from "@/components/notice/notice-context"
+import { queueNotice, useNotify } from "@/components/notice/notice-context"
 import { NoticeBanner, type NoticeVariant } from "@/components/notice/notice-banner"
 import { backendErrorField, focusFirstError } from "@/features/academic-management/curricular-references/utils/form-errors"
 import {
@@ -69,15 +70,15 @@ function createInitialValues(): CurricularReferenceDraft {
     name: "",
     educationLevels: [],
     description: "",
-    level1: "DBA",
-    level2: "Evidencia",
+    level1: "",
+    level2: "",
     pedagogicalApproach: null,
     evaluationType: null,
     areaLabel: "",
     areas: [],
-    instrument: "Unidad temática",
+    instrument: "",
     instrumentDescription: "",
-    executionLabel: "Actividad",
+    executionLabel: "",
     regulation: "",
     active: false,
   }
@@ -172,7 +173,11 @@ export function ManageCurricularReferenceDialog({
   const [impactAlerts, setImpactAlerts] = useState<HighImpactAlert[]>([])
   const [isCheckingImpact, setIsCheckingImpact] = useState(false)
   const [levelConflict, setLevelConflict] = useState<ConflictoActivacion | null>(null)
-  const isSubDialogOpen = confirmDiscardOpen || impactAlerts.length > 0 || levelConflict != null
+  // Referente al que se va tras cerrar el formulario («Abrir el Referente en conflicto»).
+  const [leaveTo, setLeaveTo] = useState<number | null>(null)
+  // «Guardar como Inactivo» sobre un referente activo sin uso: el modal de impacto no sale y se confirma aparte.
+  const [confirmInactive, setConfirmInactive] = useState(false)
+  const isSubDialogOpen = confirmDiscardOpen || impactAlerts.length > 0 || levelConflict != null || confirmInactive
 
   function notifyInDialog(message: string, variant: NoticeVariant = "error") {
     noticeIdRef.current += 1
@@ -190,6 +195,8 @@ export function ManageCurricularReferenceDialog({
       setConfirmDiscardOpen(false)
       setImpactAlerts([])
       setLevelConflict(null)
+      setLeaveTo(null)
+      setConfirmInactive(false)
       return
     }
     if (populatedRef.current) return
@@ -259,6 +266,7 @@ export function ManageCurricularReferenceDialog({
   function handleSaveError(message: string) {
     setImpactAlerts([])
     setLevelConflict(null)
+    setConfirmInactive(false)
     // 22023 / 23505 del backend: si nombra un campo, el error va en ese campo.
     const field = backendErrorField(message)
     if (field) {
@@ -271,7 +279,12 @@ export function ManageCurricularReferenceDialog({
     notifyInDialog(message || "No fue posible guardar el referente curricular.")
   }
 
+  // `isPending` llega en el render siguiente: un doble clic en el modal mandaría dos PATCH.
+  const enviandoRef = useRef(false)
+
   async function save(values: CurricularReferenceDraft) {
+    if (enviandoRef.current) return
+    enviandoRef.current = true
     let createdId: number | undefined
     try {
       const result =
@@ -279,7 +292,7 @@ export function ManageCurricularReferenceDialog({
           ? await updateMutation.mutateAsync({
               id: curricularReference.id,
               values,
-              previousActive: curricularReference.active,
+              initial: initialValuesRef.current,
             })
           : await createMutation.mutateAsync(values)
 
@@ -292,16 +305,20 @@ export function ManageCurricularReferenceDialog({
       // Se cierra el modal de impacto para que se vea el error del backend.
       handleSaveError(getErrorMessage(error))
       return
+    } finally {
+      enviandoRef.current = false
     }
 
     setImpactAlerts([])
     setLevelConflict(null)
-    notify("Referente guardado.")
     onOpenChange(false)
-    // Un referente nuevo sigue en su Gestor de Contenido.
+    // Un referente nuevo sigue en su Gestor de Contenido: el aviso lo muestra esa pantalla.
     if (createdId != null) {
+      queueNotice("Referente guardado.")
       void navigate({ to: paths.app.gestionAcademicaReferentesCurricularesDetalle.getHref(createdId) })
+      return
     }
+    notify("Referente guardado.")
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -340,21 +357,26 @@ export function ManageCurricularReferenceDialog({
       }
     }
 
+    await confirmarImpactoYGuardar(formValues)
+  }
+
+  // §2.1: los modales son bloqueantes, también al «Guardar como Inactivo» del conflicto de nivel.
+  async function confirmarImpactoYGuardar(values: CurricularReferenceDraft, { pedirInactivar = false } = {}) {
     // Alto impacto: solo los campos con registros afectados abren modal.
     if (isEditMode && curricularReference) {
       const initial = initialValuesRef.current
-      const fields = getChangedHighImpactFields(initial, formValues)
+      const fields = getChangedHighImpactFields(initial, values)
       if (fields.length > 0) {
         setIsCheckingImpact(true)
         try {
           const impact = await fetchCurricularReferenceImpact(curricularReference.id, {
-            removedLevelIds: getRemovedItems(initial.educationLevels, formValues.educationLevels).map((l) => l.id),
-            removedAreaIds: getRemovedItems(initial.areas, formValues.areas).map((a) => a.id),
+            removedLevelIds: getRemovedItems(initial.educationLevels, values.educationLevels).map((l) => l.id),
+            removedAreaIds: getRemovedItems(initial.areas, values.areas).map((a) => a.id),
           })
           // Los conteos de los cuatro modales salen del detalle del referente, no se recalculan.
           if (curricularReference.unitsInUse != null) impact.units = curricularReference.unitsInUse
           if (curricularReference.activitiesInUse != null) impact.activities = curricularReference.activitiesInUse
-          const alerts = buildHighImpactAlerts(fields, initial, formValues, impact)
+          const alerts = buildHighImpactAlerts(fields, initial, values, impact)
           if (alerts.length > 0) {
             setImpactAlerts(getVisibleAlerts(alerts))
             return
@@ -366,9 +388,13 @@ export function ManageCurricularReferenceDialog({
           setIsCheckingImpact(false)
         }
       }
+      if (pedirInactivar && initial.active) {
+        setConfirmInactive(true)
+        return
+      }
     }
 
-    await save(formValues)
+    await save(values)
   }
 
   function cancelHighImpact() {
@@ -382,7 +408,7 @@ export function ManageCurricularReferenceDialog({
   const isLoadingDetail = isEditMode && (isDetailPending || isAreasPending)
 
   const isDirty = JSON.stringify(formValues) !== JSON.stringify(initialValuesRef.current)
-  const canSave = !isLoadingDetail
+  const canSave = !isLoadingDetail && isDirty
   const usageNotice = useMemo(() => {
     const units = curricularReference?.unitsInUse ?? 0
     const activities = curricularReference?.activitiesInUse ?? 0
@@ -393,6 +419,21 @@ export function ManageCurricularReferenceDialog({
       "Secuencia de Actividades, Ejecución o Área, se le pedirá confirmar el cambio."
     )
   }, [isEditMode, curricularReference])
+
+  function closeAndOpen(referenceId: number) {
+    onOpenChange(false)
+    void navigate({ to: paths.app.gestionAcademicaReferentesCurricularesDetalle.getHref(referenceId) })
+  }
+
+  function openConflicting(referenceId: number) {
+    setLevelConflict(null)
+    if (isDirty) {
+      setLeaveTo(referenceId)
+      setConfirmDiscardOpen(true)
+      return
+    }
+    closeAndOpen(referenceId)
+  }
 
   function requestClose() {
     if (isPending) return
@@ -455,7 +496,8 @@ export function ManageCurricularReferenceDialog({
           )}
         </div>
 
-        <DialogFooter className="m-0 shrink-0 justify-end gap-2 px-6 pb-6">
+        <DialogFooter className="m-0 shrink-0 items-center justify-end gap-2 px-6 pb-6">
+          <NotaObligatorios className="mr-auto" />
           <Button
             size="sm"
             type="button"
@@ -465,7 +507,7 @@ export function ManageCurricularReferenceDialog({
             onClick={requestClose}
           >
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {isDirty ? "Cancelar" : "Cerrar"}
           </Button>
           <Button
             size="sm"
@@ -489,23 +531,43 @@ export function ManageCurricularReferenceDialog({
         onCancel={cancelHighImpact}
       />
 
+      <HighImpactDialog
+        open={confirmInactive}
+        alerts={[]}
+        isPending={isPending}
+        title="Inactivar referente"
+        confirmLabel="Inactivar"
+        description={`El referente "${formValues.name.trim()}" quedará inactivo. Podrá activarlo de nuevo cuando lo necesite.`}
+        onConfirm={() => save(formValues)}
+        onCancel={() => {
+          setConfirmInactive(false)
+          setFormValues((prev) => ({ ...prev, active: true }))
+        }}
+      />
+
       <LevelConflictDialog
         conflict={levelConflict}
         isPending={isPending}
         onSaveInactive={() => {
           const inactive = { ...formValues, active: false }
           setFormValues(inactive)
-          save(inactive)
+          setLevelConflict(null)
+          void confirmarImpactoYGuardar(inactive, { pedirInactivar: true })
         }}
         onCancel={() => setLevelConflict(null)}
+        onOpenConflicting={openConflicting}
       />
 
       <ConfirmDiscardDialog
         open={confirmDiscardOpen}
-        onOpenChange={setConfirmDiscardOpen}
+        onOpenChange={(next) => {
+          setConfirmDiscardOpen(next)
+          if (!next) setLeaveTo(null)
+        }}
         onConfirm={() => {
           setConfirmDiscardOpen(false)
-          onOpenChange(false)
+          if (leaveTo != null) closeAndOpen(leaveTo)
+          else onOpenChange(false)
         }}
       />
     </Dialog>

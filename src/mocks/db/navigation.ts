@@ -367,7 +367,7 @@ export const navigationMenu: MockMenu[] = [
     idParent: 9,
     roleIds: [1],
   },
-  // V325: solo el Superadministrador. Código SUPERADMINISTRADORES, derivado del nombre.
+  // V325: solo el Superadministrador. Código SUPERADMINISTRADORES.
   {
     id: 46,
     name: "Administradores",
@@ -388,28 +388,6 @@ export const navigationMenu: MockMenu[] = [
     type: "ITEM",
     idParent: 9,
     roleIds: [1, 8],
-  },
-  // V329.1: Superadministrador y Administrador territorial. Código SUPERVISORES_TERRITORIALES.
-  {
-    id: 51,
-    name: "Supervisores territoriales",
-    icon: "",
-    path: "/app/administracion/supervisores-territoriales",
-    menuOrder: 8,
-    type: "ITEM",
-    idParent: 9,
-    roleIds: [1],
-  },
-  // V353: solo el Superadministrador. Código ADMINISTRADORES_TERRITORIALES, derivado del nombre.
-  {
-    id: 52,
-    name: "Administradores territoriales",
-    icon: "",
-    path: "/app/administracion/administradores-territoriales",
-    menuOrder: 7,
-    type: "ITEM",
-    idParent: 9,
-    roleIds: [1],
   },
   {
     id: 5,

@@ -151,3 +151,20 @@ export function useCaracterizacionForm(detalle: CaracterizacionDetalle, vista: b
 }
 
 export type FormularioCaracterizacion = ReturnType<typeof useCaracterizacionForm>
+
+/** Lo que usan las secciones compartidas con el portal del acudiente (Familia y vivienda). */
+export type FormularioSecciones = Pick<
+  FormularioCaracterizacion,
+  | "v"
+  | "set"
+  | "listas"
+  | "lectura"
+  | "error"
+  | "seccionConError"
+  | "reinicios"
+  | "cambiarInfoServicios"
+  | "cambiarInfoProgramas"
+  | "pendienteLimpieza"
+  | "confirmarLimpieza"
+  | "cancelarLimpieza"
+>

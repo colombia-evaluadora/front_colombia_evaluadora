@@ -120,7 +120,7 @@ export function createEvaluationPeriodColumns({
     {
       id: "abreviacion",
       accessorKey: "abreviacion",
-      meta: { label: "Abreviación" },
+      meta: { label: "Abreviación", prioridad: "baja" },
       header: ({ column }) => <DataTableColumnHeader column={column} title="Abreviación" />,
       cell: ({ row }) => <span>{row.original.abreviacion}</span>,
     },

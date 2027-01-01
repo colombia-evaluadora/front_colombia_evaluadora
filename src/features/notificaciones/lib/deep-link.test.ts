@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { DEEP_LINK_FALLBACK, safeDeepLink, traducirDeepLinkPortal, esAvisoNoDisponible } from "@/features/notificaciones/lib/deep-link"
+import { tituloNotificacion, DEEP_LINK_FALLBACK, safeDeepLink, traducirDeepLinkPortal, esAvisoNoDisponible } from "@/features/notificaciones/lib/deep-link"
 
 describe("safeDeepLink › alias", () => {
   it("lleva /app/cuenta (AUTORIZACION_PENDIENTE) a Mi cuenta conservando la sección", () => {
@@ -78,5 +78,14 @@ describe("traducirDeepLinkPortal", () => {
     expect(traducirDeepLinkPortal("/app/comunicaciones/chat?canal=1", false, "CHAT_COMUNICADO")).toBe("/app/comunicaciones/chat?canal=1")
     expect(traducirDeepLinkPortal("/app/mi-cuenta?seccion=autorizaciones", false, "AUTORIZACION_PENDIENTE")).toBe("/app/mi-cuenta?seccion=autorizaciones")
     expect(traducirDeepLinkPortal("/app/mi-cuenta", true, "AUTORIZACION_PENDIENTE")).toBe("/consultar-inscripcion")
+  })
+})
+
+describe("tituloNotificacion", () => {
+  const aviso = { tipo: "SOLICITUD_RETIRO_AVISO", titulo: "Solicitud de retiro", conteo: 1 }
+  it("antepone el nombre, pero no el id de la cuenta ni el nombre de un proceso", () => {
+    expect(tituloNotificacion({ ...aviso, actores: ["Ana Pérez"] })).toBe("Ana Pérez: Solicitud de retiro")
+    expect(tituloNotificacion({ ...aviso, actores: ["197867"] })).toBe("Solicitud de retiro")
+    expect(tituloNotificacion({ ...aviso, actores: ["reintegracion"] })).toBe("Solicitud de retiro")
   })
 })

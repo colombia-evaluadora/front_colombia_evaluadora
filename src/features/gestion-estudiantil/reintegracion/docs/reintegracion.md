@@ -213,3 +213,4 @@ Verificado el 2026-11-13.
 - Verificación: `tsc -b` sin errores, oxlint sin hallazgos, vitest unit 1379/1379.
 - Orden por servidor en la bandeja de casos (`ORDEN_CASOS_REINTEGRACION`: estudiante, apertura, profesional, estado, días).
 - 2026-12-23: SSO #1344: Alta complejidad no se quita con el caso enviado a validación o devuelto (V674).
+- 2026-12-30: Soporte de abrir convivencia por la subida de Reintegración; Modificar envía RAZONES [] al desmarcar todas; detalle con validaciones y cierre; exportar remisiones; Digitado por con SEARCH.

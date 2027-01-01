@@ -79,7 +79,8 @@ export function Marca({
 }) {
   return (
     <Badge variant="soft" color={color} className="text-xs font-medium tracking-normal">
-      {label}
+      {/* La etiqueta ya viene con su forma (sedes, jornadas, siglas): Badge no la pasa a minúscula. */}
+      <>{label}</>
     </Badge>
   )
 }
@@ -90,18 +91,24 @@ const TOOLTIP_SIN_AUTORIZACION =
 const ACTIONS_SIZE = anchoAccionesFila(6)
 
 export function createInscripcionesColumns({
+  opera,
   inscripcionCerrada,
   admisionAbierta,
+  sinOrden,
   fechaSorteo,
   onAction,
 }: {
+  /** Falso: solo consulta (Ver detalle, sin selección). */
+  opera: boolean
+  /** Antes del sorteo no hay orden de admisión (C.3.INS.11). */
+  sinOrden: boolean
   /** Ya llegó la fecha de cierre o se hizo el sorteo: no se amplía (Regla 27). */
   inscripcionCerrada: boolean
   admisionAbierta: boolean
   fechaSorteo: string
   onAction: (accion: AccionInscripcion, opcion: OpcionInscripcion) => void
 }): ColumnDef<OpcionInscripcion>[] {
-  return [
+  const columnas: ColumnDef<OpcionInscripcion>[] = [
     {
       id: "select",
       header: ({ table }) => (
@@ -131,12 +138,12 @@ export function createInscripcionesColumns({
       meta: { label: "Pos." },
       header: "Pos.",
       enableSorting: false,
-      cell: ({ row }) => <span className="tabular-nums">{row.original.posicion}</span>,
+      cell: ({ row }) => <span className="tabular-nums">{sinOrden ? "—" : row.original.posicion}</span>,
     },
     {
       id: "numeroInscripcion",
       accessorKey: "numeroInscripcion",
-      meta: { label: "Insc." },
+      meta: { label: "Insc.", tarjeta: "titulo" },
       header: "Insc.",
       enableSorting: false,
       cell: ({ row }) => <span className="tabular-nums">{row.original.numeroInscripcion}</span>,
@@ -229,7 +236,7 @@ export function createInscripcionesColumns({
       cell: ({ row }) => (
         <AccionesFila
           etiqueta={`Acciones de ${row.original.aspirante}`}
-          acciones={accionesDe(row.original, inscripcionCerrada).map((accion) => {
+          acciones={accionesDe(row.original, inscripcionCerrada).filter((a) => opera || a === "VER_DETALLE").map((accion) => {
             const { label, icon: Icon } = ACCIONES_INSCRIPCION[accion]
             const bloqueada = accion === "ADMITIR" && !admisionAbierta
             return {
@@ -245,4 +252,5 @@ export function createInscripcionesColumns({
       ),
     },
   ]
+  return opera ? columnas : columnas.filter((c) => c.id !== "select")
 }

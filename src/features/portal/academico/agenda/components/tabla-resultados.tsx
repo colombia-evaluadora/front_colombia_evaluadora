@@ -16,10 +16,15 @@ const encabezado =
     <DataTableColumnHeader column={column} title={titulo} className={centrado ? "justify-center" : undefined} />
   )
 
-function columnas(formativo: boolean, decimales: number, onAbrir: (id: number) => void): ColumnDef<ResultadoAgenda>[] {
+function columnas(
+  formativo: boolean,
+  decimales: number,
+  onAbrir: (id: number) => void,
+  rotulos: Rotulos,
+): ColumnDef<ResultadoAgenda>[] {
   const comunes: ColumnDef<ResultadoAgenda>[] = [
-    { id: "actividad", accessorFn: (r) => r.titulo, header: encabezado("Actividad"), meta: { label: "Actividad", tarjeta: "titulo" }, cell: ({ row }) => <span className="whitespace-normal">{row.original.titulo}</span> },
-    { id: "asignatura", accessorFn: (r) => r.asignatura, header: encabezado(formativo ? "Dimensión" : "Asignatura"), meta: { label: formativo ? "Dimensión" : "Asignatura" } },
+    { id: "actividad", accessorFn: (r) => r.titulo, header: encabezado(rotulos.ejecucion), meta: { label: rotulos.ejecucion, tarjeta: "titulo" }, cell: ({ row }) => <span className="whitespace-normal">{row.original.titulo}</span> },
+    { id: "asignatura", accessorFn: (r) => r.asignatura, header: encabezado(rotulos.area), meta: { label: rotulos.area } },
     { id: "cierre", accessorFn: (r) => r.fechaCierre, header: encabezado("Cierre"), meta: { label: "Cierre" }, cell: ({ row }) => fechaCompleta(row.original.fechaCierre) },
   ]
   const detalle: ColumnDef<ResultadoAgenda>[] = formativo
@@ -75,7 +80,13 @@ function columnas(formativo: boolean, decimales: number, onAbrir: (id: number) =
   ]
 }
 
+interface Rotulos {
+  area: string
+  ejecucion: string
+}
+
 interface Props {
+  rotulos: Rotulos
   resultados: ResultadoAgenda[]
   formativo: boolean
   decimales: number
@@ -85,11 +96,11 @@ interface Props {
   onAbrir: (id: number) => void
 }
 
-export function TablaResultados({ resultados, formativo, decimales, isPending, error, onRetry, onAbrir }: Props) {
+export function TablaResultados({ rotulos, resultados, formativo, decimales, isPending, error, onRetry, onAbrir }: Props) {
   return (
     <TablaLocal
       ordenable
-      columns={columnas(formativo, decimales, onAbrir)}
+      columns={columnas(formativo, decimales, onAbrir, rotulos)}
       data={resultados}
       getRowId={(r) => String(r.id)}
       isPending={isPending}

@@ -4,6 +4,8 @@ import type { Adaptacion } from "@/features/planeador/api/types/actividad"
 import {
   adaptacionesConEstudiantesDeLaActividad,
   esEstudianteDeLaActividad,
+  quitadosConAdaptacion,
+  sinEstudiantesEnAdaptaciones,
 } from "@/features/planeador/lib/adaptacion-estudiantes"
 
 const adaptacion = (estudiantesIds: number[]): Adaptacion => ({
@@ -47,5 +49,14 @@ describe("adaptacionesConEstudiantesDeLaActividad", () => {
       adaptaciones: [adaptacion([5, 6])],
     })
     expect(resultado.estudiantesIds).toEqual([5, 6])
+  })
+})
+
+describe("quitar estudiantes con adaptaciones", () => {
+  const adaptaciones = [{ estudiantesIds: [1, 2] }, { estudiantesIds: [2] }] as Adaptacion[]
+
+  it("detecta a los quitados que las tienen y elimina la que queda sin nadie", () => {
+    expect(quitadosConAdaptacion(adaptaciones, [1, 2, 3], [1])).toEqual([2])
+    expect(sinEstudiantesEnAdaptaciones(adaptaciones, [2])).toEqual([{ estudiantesIds: [1] }])
   })
 })

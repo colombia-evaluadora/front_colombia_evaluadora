@@ -18,7 +18,7 @@ export function ContactDataFormSection({ value, onChange, invalidFields = [], er
     const errorFor = (field: string) => (showValidation ? errors[field] : undefined)
 
     return (
-        <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2 lg:grid-cols-4">
             <Field orientation="vertical" variant="outlined" className="w-full" data-invalid={isInvalid("contact.phone") ? "true" : undefined}>
                 <FieldLabel htmlFor="establishment-phone">Teléfono</FieldLabel>
                 <Input kind="telefono"

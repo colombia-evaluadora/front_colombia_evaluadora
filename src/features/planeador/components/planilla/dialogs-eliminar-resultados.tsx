@@ -120,7 +120,7 @@ export function DialogEliminarTodos({ open, pendiente, cantidad, noCursando, eje
             Se eliminarán los resultados de <strong>{cantidad} {cantidad === 1 ? "estudiante" : "estudiantes"}</strong> en{" "}
             <strong>{ejecucion}</strong>
             {grupo ? ` · ${grupo}` : ""}. Todos quedarán sin registro: se recalculan las notas del período, se quita la
-            marca Completada y la actividad se desbloquea.
+            marca Completada y se desbloquea su edición.
           </p>
           <p>
             {noCursando > 0

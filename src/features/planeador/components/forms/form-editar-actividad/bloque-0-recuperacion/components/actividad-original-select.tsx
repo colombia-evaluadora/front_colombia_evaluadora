@@ -93,7 +93,7 @@ export function ActividadOriginalSelect({
             </ComboboxFieldItem>
           ))}
         </ComboboxGroup>
-        <ComboboxEmpty>{cargando ? "Buscando…" : "No hay actividades sumativas recuperables."}</ComboboxEmpty>
+        <ComboboxEmpty>{cargando ? "Buscando…" : "No hay sumativas recuperables."}</ComboboxEmpty>
       </ComboboxFieldContent>
     </ComboboxField>
   )

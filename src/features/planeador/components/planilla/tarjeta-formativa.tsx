@@ -14,7 +14,7 @@ import { BotonAdaptacion } from "@/features/planeador/components/planilla/dialog
 import { TarjetaAsistencia } from "@/features/planeador/components/planilla/tarjeta-asistencia"
 import { TarjetaRegistro } from "@/features/planeador/components/planilla/tarjeta-registro"
 import { abreviarEstadoMatricula } from "@/features/planeador/lib/estado-matricula"
-import { estadoFormativo } from "@/features/planeador/lib/registro-formativo"
+import { AYUDA_NOTA_ANTERIOR, estadoFormativo } from "@/features/planeador/lib/registro-formativo"
 
 export interface TarjetaFormativaProps {
   actividad: Actividad
@@ -133,6 +133,15 @@ export function TarjetaFormativa({
             <Badge variant="soft" color={estado.color}>
               {estado.etiqueta}
             </Badge>
+          )}
+          {estudiante.notaAnterior && (
+            <span
+              className="text-muted-foreground inline-flex items-center gap-1 text-sm font-normal"
+              title={[AYUDA_NOTA_ANTERIOR, estudiante.notaAnteriorDetalle].filter(Boolean).join("\n")}
+            >
+              <LockIcon className="size-4" aria-hidden />
+              Nota anterior: {estudiante.notaAnterior}
+            </span>
           )}
         </span>
       </AccordionTrigger>

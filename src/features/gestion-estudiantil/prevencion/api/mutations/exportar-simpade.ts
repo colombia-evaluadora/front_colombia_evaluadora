@@ -5,7 +5,8 @@ import { downloadReport } from "@/lib/report-client"
 
 export interface ExportarSimpadeFilters {
   ESTABLECIMIENTO: number
-  PERIODO_ACADEMICO: number
+  /** `null`: el vigente de cada sede y jornada. */
+  PERIODO_ACADEMICO: number | null
   SEDE: number | null
   JORNADA: number | null
 }

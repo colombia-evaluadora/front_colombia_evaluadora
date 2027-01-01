@@ -63,6 +63,8 @@ export async function updateAdaptacionesActividad(
       }
       // Biblioteca: recurso ya existente (archivo o URL), no se sube nada; conserva su `nombrePlantilla`.
       if (adaptacion.versionModificada === "biblioteca") {
+        const guardados = adaptacion.archivos.flatMap((a) => (a.fkTarchivo !== undefined ? [a.fkTarchivo] : []))
+        if (guardados.length > 1) return { ...base, formatoAdaptacion, archivos: guardados }
         if (adaptacion.archivoId !== undefined) {
           return { ...base, formatoAdaptacion, fkTarchivo: adaptacion.archivoId }
         }
@@ -96,12 +98,19 @@ export async function updateAdaptacionesActividad(
   }, writeConfig(req))
   // Vínculo al ajuste del PIAR: por `pk` si la adaptación ya existía; la nueva, por posición (el back las ordena
   // por pk y la lista llega con las guardadas primero). Repetir uno ya ligado no hace nada.
-  const vinculos = adaptaciones.flatMap((a, indice) =>
-    a.piarAjusteId ? [a.pk !== undefined ? { pk: a.pk, ajuste: a.piarAjusteId } : { indice, ajuste: a.piarAjusteId }] : [],
-  )
+  // Se manda la lista completa de las que el docente tocó: lo que no venga se desliga (`ajuste: null` = ninguno).
+  const vinculos = vinculosPiar(adaptaciones)
   if (vinculos.length) {
     await api.post(`/eval-col/planeador/actividades/${actividadId}/piar-vinculos`, { VINCULOS: JSON.stringify(vinculos) }, writeConfig(req))
   }
+}
+
+export function vinculosPiar(adaptaciones: Pick<Adaptacion, "pk" | "piarAjusteIds">[]) {
+  return adaptaciones.flatMap((a, indice) => {
+    if (!a.piarAjusteIds || (a.pk === undefined && a.piarAjusteIds.length === 0)) return []
+    const clave = a.pk !== undefined ? { pk: a.pk } : { indice }
+    return (a.piarAjusteIds.length ? a.piarAjusteIds : [null]).map((ajuste) => ({ ...clave, ajuste }))
+  })
 }
 
 interface UseUpdateAdaptacionesActividadOptions {

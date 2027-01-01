@@ -21,6 +21,8 @@ interface StudentSectionProps {
   /** Alta de un estudiante ya registrado (Regla 8): el documento se puede cambiar,
    * el resto de su identidad queda en solo lectura, sin enmascarar los nombres. */
   identidadExistente?: boolean
+  /** Página pública: el documento no se busca (Regla 31). */
+  sinBusqueda?: boolean
   /** Aviso dentro del bloque, antes de los campos (verificación de identidad, Regla 8). */
   aviso?: ReactNode
 }
@@ -33,6 +35,7 @@ export function MatriculaStudentSection({
   fieldSettings,
   identityDisabled,
   identidadExistente = false,
+  sinBusqueda = false,
   aviso,
 }: StudentSectionProps) {
   const bloqueado = Boolean(identityDisabled) || identidadExistente
@@ -71,7 +74,7 @@ export function MatriculaStudentSection({
         kind={extranjero ? "documento-alfanumerico" : "documento"}
         maxLength={20}
         disabled={identityDisabled}
-        description="Se busca al salir del campo."
+        description={identityDisabled || sinBusqueda ? undefined : "Se busca al salir del campo."}
         onChange={(documentNumber) => onChange({ ...value, documentNumber })}
       />
       <MatriculaTextField

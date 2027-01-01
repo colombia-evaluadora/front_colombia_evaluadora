@@ -22,6 +22,7 @@ interface PeriodoEstado {
   etiqueta: string
   estado: EstadoPeriodo
   puedeGuardar: boolean
+  esFinal: boolean
 }
 
 /** Un período por entrada, tomado de la primera fila de ese período (el estado es del grupo, no del estudiante). */
@@ -34,6 +35,7 @@ function periodosDeFilas(filas: FilaInforme[]): PeriodoEstado[] {
       etiqueta: etiquetaPeriodo(fila),
       estado: fila.estadoPeriodo,
       puedeGuardar: fila.puedeGuardarDefinitivas,
+      esFinal: fila.modoPeriodo === "final",
     })
   }
   return [...vistos.values()]
@@ -53,9 +55,10 @@ export function PeriodosEstadoBarra({ filas, onGuardarDefinitivas }: Props) {
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
       {periodos.map((p) => (
         <div key={p.periodoId} className="flex items-center gap-2">
-          <span className="text-sm font-semibold">{p.etiqueta}</span>
+          <span className="text-sm font-semibold">{p.esFinal ? "Informe final" : p.etiqueta}</span>
           <Badge variant="soft" color={ESTADOS[p.estado].color}>
-            {ESTADOS[p.estado].etiqueta}
+            {/* A.5.INF.1: el back solo da estado al Final si todos los períodos tienen definitivas. */}
+            {p.esFinal ? "Todas las definitivas guardadas" : ESTADOS[p.estado].etiqueta}
           </Badge>
           {p.estado === "SIN_DEFINITIVAS" && (
             <Tooltip>

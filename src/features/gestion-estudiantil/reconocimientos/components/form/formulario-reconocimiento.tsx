@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 
 import { DatePicker } from "@/components/date-picker"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { getErrorMessage } from "@/lib/api-client"
 
 import { useCatalogo } from "@/features/gestion-estudiantil/commons/api/use-catalogo"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
@@ -25,15 +26,17 @@ interface Props {
   form: ReturnType<typeof useReconocimientoForm>
   establecimiento: number | null
   /** Con qué se llena el formulario: decide el estudiante (varios o fijo) y el tipo (libre o fijo). */
-  modo: "nuevo" | "modificar" | "otorgar"
-  /** Nombre del estudiante fijo (modificar y otorgar). */
+  modo: "nuevo" | "modificar" | "otorgar" | "participante"
+  /** Nombre del estudiante fijo (modificar, otorgar y participante). */
   estudianteNombre?: string
+  /** Al otorgar desde una actividad, «Actividad relacionada» llega fija. */
+  actividadFija?: { id: number; nombre: string }
   /** El reconocimiento que se modifica: trae la actividad y el soporte actuales. */
   detalle?: ReconocimientoDetalle
 }
 
 /** Campos del reconocimiento (G.6.OTO.1), compartidos por Nuevo, Modificar y Otorgar sugerencia. */
-export function FormularioReconocimiento({ form, establecimiento, modo, estudianteNombre, detalle }: Props) {
+export function FormularioReconocimiento({ form, establecimiento, modo, estudianteNombre, actividadFija, detalle }: Props) {
   const { valores: v, set, errores, intento } = form
   const err = (c: keyof typeof errores) => (intento ? errores[c] : undefined)
 
@@ -54,19 +57,16 @@ export function FormularioReconocimiento({ form, establecimiento, modo, estudian
     return lista
   }, [otorgantes.data, detalle])
 
-  const [textoActividad, setTextoActividad] = useState("")
-  const [busquedaActividad, setBusquedaActividad] = useState("")
-  useEffect(() => {
-    const t = setTimeout(() => setBusquedaActividad(textoActividad), ESPERA_MS)
-    return () => clearTimeout(t)
-  }, [textoActividad])
-  const actividades = useActividadesOpcionesQuery({ search: busquedaActividad })
+  // Con varios estudiantes se ofrecen las del primero; el guardado valida el resto.
+  const matricula = v.estudiantes[0] ?? null
+  const actividades = useActividadesOpcionesQuery(actividadFija ? null : matricula)
+  const nombreActividad = actividadFija?.nombre ?? detalle?.actividad_nombre
   const actividadOpciones = useMemo(() => {
     const lista = (actividades.data ?? []).map((a) => ({ value: String(a.id), label: a.nombre }))
     if (v.actividad && !lista.some((o) => o.value === v.actividad))
-      lista.unshift({ value: v.actividad, label: detalle?.actividad_nombre ?? `Actividad ${v.actividad}` })
+      lista.unshift({ value: v.actividad, label: nombreActividad ?? `Actividad ${v.actividad}` })
     return lista
-  }, [actividades.data, v.actividad, detalle?.actividad_nombre])
+  }, [actividades.data, v.actividad, nombreActividad])
 
   // G.6.OTO.1: Estudiantes | Tipo; Motivo a todo el ancho; Fecha | Otorgado por | Actividad; Soporte.
   // Una columna en pantallas angostas.
@@ -79,7 +79,10 @@ export function FormularioReconocimiento({ form, establecimiento, modo, estudian
             establecimiento={establecimiento}
             value={v.estudiantes}
             error={err("estudiantes")}
-            onChange={(m) => set("estudiantes", m)}
+            onChange={(m) => {
+              set("estudiantes", m)
+              if (m[0] !== matricula) set("actividad", "")
+            }}
           />
         ) : (
           <EstudianteFijo id="reconocimiento-estudiante" nombre={estudianteNombre ?? ""} />
@@ -148,10 +151,11 @@ export function FormularioReconocimiento({ form, establecimiento, modo, estudian
           label="Actividad relacionada"
           size="default"
           todos="Ninguna"
-          placeholder="Ninguna"
+          placeholder={matricula == null ? "Elija primero el estudiante" : "Ninguna"}
+          disabled={actividadFija != null || matricula == null}
+          error={actividades.isError ? getErrorMessage(actividades.error) : undefined}
           value={v.actividad}
           options={actividadOpciones}
-          onInputChange={setTextoActividad}
           onChange={(actividad) => set("actividad", actividad)}
         />
       </div>

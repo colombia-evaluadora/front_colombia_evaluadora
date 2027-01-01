@@ -38,7 +38,7 @@ export function SheetParticipacionesEstudiante({ estudiante, onCerrar }: SheetPa
             <p className="text-red text-sm">{getErrorMessage(error)}</p>
           ) : data.length === 0 ? (
             <p className="text-muted-foreground text-sm">
-              {estudiante?.nombre} no tiene participaciones en el chat ni en el foro de esta actividad.
+              {estudiante?.nombre} no tiene participaciones en el chat ni en el foro.
             </p>
           ) : (
             data.map((p) => <ItemParticipacion key={p.id} participacion={p} />)

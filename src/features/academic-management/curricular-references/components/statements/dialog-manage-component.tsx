@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode, type SubmitEvent } from "react"
 
 import { Button } from "@/components/ui/button"
-import { CheckIcon, XIcon } from "@/components/ui/icons"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { CheckIcon, InfoIcon, XIcon } from "@/components/ui/icons"
 import {
   Dialog,
   DialogContent,
@@ -29,7 +30,7 @@ import {
   useUpdateStatement,
 } from "@/features/academic-management/curricular-references/api/mutations/use-statement-mutations"
 import { enFrase } from "@/features/academic-management/curricular-references/utils/plural-label"
-import { toReferenteLongTextInput } from "@/features/academic-management/curricular-references/utils/catalogs"
+import { deArticuloRotulo, terminacionRotulo } from "@/features/academic-management/commons/utils/rotulos"
 
 export interface ManageTarget {
   /** "statement" = [Nivel 1]; "evidence" = [Nivel 2]. */
@@ -45,6 +46,9 @@ interface ManageComponentDialogProps {
   /** Rótulo de Nivel 1 / Nivel 2 del referente. */
   level1Label: string
   level2Label: string
+  /** Plurales de Secuencia de Actividades y de Ejecución: dónde se usa cada nivel. */
+  sequences: string
+  executions: string
   /** Filtros del panel izquierdo: el nuevo [Nivel 1] los toma como Grado y Área. */
   areaId: number | null
   gradeId: number | null
@@ -65,6 +69,8 @@ export function ManageComponentDialog({
   curricularReferenceId,
   level1Label,
   level2Label,
+  sequences,
+  executions,
   areaId,
   gradeId,
   statementId,
@@ -96,42 +102,49 @@ export function ManageComponentDialog({
     onClose()
   }
   function onFailed(err: unknown) {
-    setBackendError((prev) => ({ id: (prev?.id ?? 0) + 1, message: getErrorMessage(err) }))
+    const message = getErrorMessage(err)
+    // Descripción repetida (23505): el error va en su campo.
+    if (/^Ya existe un registro/.test(message)) {
+      setError(message)
+      document.getElementById("component-text")?.focus()
+      return
+    }
+    setBackendError((prev) => ({ id: (prev?.id ?? 0) + 1, message }))
   }
 
   const createStatement = useCreateStatement({
     mutationConfig: {
       onSuccess: (result) => {
         if (result.id != null) onCreatedStatement?.(result.id)
-        onSaved(`${level1Label} creado correctamente.`, result.queued)
+        onSaved(`${level1Label} cread${terminacionRotulo(level1Label)} correctamente.`, result.queued)
       },
       onError: onFailed,
     },
   })
   const updateStatement = useUpdateStatement({
-    mutationConfig: { onSuccess: (result) => onSaved(`${level1Label} actualizado correctamente.`, result?.queued), onError: onFailed },
+    mutationConfig: { onSuccess: (result) => onSaved(`${level1Label} actualizad${terminacionRotulo(level1Label)} correctamente.`, result?.queued), onError: onFailed },
   })
   const createEvidence = useCreateEvidences({
-    mutationConfig: { onSuccess: (result) => onSaved(`${level2Label} agregado correctamente.`, result?.queued), onError: onFailed },
+    mutationConfig: { onSuccess: (result) => onSaved(`${level2Label} agregad${terminacionRotulo(level2Label)} correctamente.`, result?.queued), onError: onFailed },
   })
   const updateEvidence = useUpdateEvidence({
-    mutationConfig: { onSuccess: (result) => onSaved(`${level2Label} actualizado correctamente.`, result?.queued), onError: onFailed },
+    mutationConfig: { onSuccess: (result) => onSaved(`${level2Label} actualizad${terminacionRotulo(level2Label)} correctamente.`, result?.queued), onError: onFailed },
   })
 
   const isPending =
     createStatement.isPending || updateStatement.isPending || createEvidence.isPending || updateEvidence.isPending
-  const isDirty = target?.item ? text.trim() !== target.item.text || active !== target.item.active : true
+  const isDirty = target?.item
+    ? text.trim() !== target.item.text || active !== target.item.active
+    : text !== "" || !active
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!target) return
     const value = text.trim()
-    if (!value) {
-      setError("Escriba la descripción.")
-      return
-    }
-    if (value.length < MIN_LENGTH) {
-      setError(`Mínimo ${MIN_LENGTH} caracteres.`)
+    const problema = !value ? "Escriba la descripción." : value.length < MIN_LENGTH ? `Mínimo ${MIN_LENGTH} caracteres.` : ""
+    if (problema) {
+      setError(problema)
+      document.getElementById("component-text")?.focus()
       return
     }
     if (target.item && !isDirty) {
@@ -181,7 +194,9 @@ export function ManageComponentDialog({
         >
           <Field orientation="vertical" variant="outlined" data-invalid={error ? "true" : undefined}>
             <FieldLabel htmlFor="component-text" className="right-2.5 w-auto break-words hyphens-auto" lang="es">
-              Descripción *
+              <span>
+                Descripción<span data-required-mark="">*</span>
+              </span>
             </FieldLabel>
             <CountedTextarea
               id="component-text"
@@ -189,24 +204,32 @@ export function ManageComponentDialog({
               maxLength={MAX_LENGTH}
               aria-invalid={Boolean(error)}
               onChange={(event) => {
-                setText(toReferenteLongTextInput(event.target.value))
+                setText(event.target.value)
                 setError("")
               }}
-              placeholder={`Escriba la descripción de ${enFrase(levelLabel)}`}
+              placeholder={`Escriba la descripción ${deArticuloRotulo(levelLabel)} ${enFrase(levelLabel)}`}
               className={cn(TEXTAREA_OUTLINED, "max-w-full min-h-32 break-all")}
             />
             <FieldError>{error}</FieldError>
           </Field>
 
+          {target?.item?.used && text.trim() !== target.item.text ? (
+            <Alert variant="info" className="mt-4">
+              <InfoIcon />
+              <AlertDescription>
+                {`Ya se usó en ${isEvidence ? executions : sequences}: la nueva descripción se verá también en lo ya planeado.`}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
           <MarcoOpciones
             id="component-status-marco"
             label="Estado"
+            required
             className="mt-6"
             descripcion={
               target?.item?.used
-                ? isEvidence
-                  ? "Ya se usó en actividades: no se puede eliminar, pero sí inactivar."
-                  : "Ya se usó en unidades: no se puede eliminar, pero sí inactivar."
+                ? `Ya se usó en ${isEvidence ? executions : sequences}: no se puede eliminar, pero sí inactivar.`
                 : undefined
             }
           >
@@ -228,7 +251,7 @@ export function ManageComponentDialog({
           <p className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</p>
           <Button size="sm" type="button" variant="outline" color="neutral" disabled={isPending} onClick={onClose}>
             <XIcon data-icon="inline-start" />
-            Cancelar
+            {isDirty ? "Cancelar" : "Cerrar"}
           </Button>
           <Button
             size="sm"
@@ -236,7 +259,7 @@ export function ManageComponentDialog({
             form="manage-component-form"
             variant="fill"
             color="primary"
-            disabled={isPending || soloEnLinea.disabled}
+            disabled={isPending || !isDirty || soloEnLinea.disabled}
             title={soloEnLinea.tooltip ?? undefined}
           >
             <CheckIcon data-icon="inline-start" />

@@ -1,6 +1,6 @@
 # Design: Preferencias de notificaciones
 
-Fuente completa: [`PLAN-comunicaciones.md`](../../../PLAN-comunicaciones.md) §6, §11.2–§11.4. Restricción transversal: **solo componentes self-hosted** (email por SMTP propio o el provider ya configurado en `provider_config`).
+Fuente completa: [`PLAN-comunicaciones.md`](../../../docs/comunicaciones/PLAN-comunicaciones.md) §6, §11.2–§11.4. Restricción transversal: **solo componentes self-hosted** (email por SMTP propio o el provider ya configurado en `provider_config`).
 
 ## Context
 

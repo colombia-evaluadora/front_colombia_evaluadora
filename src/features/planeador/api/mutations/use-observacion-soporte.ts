@@ -17,6 +17,8 @@ export interface AgregarSoporteInput {
   archivo: File
   /** `yyyy-MM-dd` — `PlanillaCelda.fechaAsistencia`, mismo gate que observar. */
   fecha: string
+  /** Periodo No calificable: el cambio queda en aprobación. */
+  motivo?: string
 }
 
 /** Fila que devuelve el endpoint (agregar y quitar). */
@@ -30,6 +32,7 @@ interface AgregarSoportePayload {
   pkTactividadEstudiante: number
   fecha: string
   nombre: string
+  motivo?: string
 }
 
 const soporteKeys = (pk: number) => [
@@ -47,11 +50,12 @@ registerOutboxHandler<AgregarSoportePayload>({
     // Multipart sin Idempotency-Key: una respuesta perdida puede duplicar el adjunto.
     const respuesta = await postMultipart<RowsEnvelope<SoporteRow> | SoporteRow>(
       `/eval-col/planeador/actividades/estudiantes/${p.pkTactividadEstudiante}/soportes`,
-      { FECHA: p.fecha },
+      { FECHA: p.fecha, ...(p.motivo && { MOTIVO: p.motivo }) },
       { FK_TARCHIVO: await ctx.getFile("archivo") },
       { background: ctx.background },
     )
-    return unwrapRow<SoporteRow>(respuesta).pk_tactividad_soporte
+    // Sin pk = quedó en aprobación.
+    return unwrapRow<SoporteRow>(respuesta).pk_tactividad_soporte ?? 0
   },
   invalidates: (p) => soporteKeys(p.pkTactividadEstudiante),
   describe: (p) => ({ titulo: "Evidencia de observación", detalle: p.nombre, ruta: "/app/planeador/planilla" }),
@@ -64,7 +68,7 @@ registerOutboxHandler<QuitarSoporteInput>({
   send: (input: QuitarSoporteInput, ctx: SendCtx) =>
     evalCol.putRow<SoporteRow>(
       `/planeador/actividades/estudiantes/soportes/${input.pkTactividadSoporte}`,
-      { FECHA: input.fecha },
+      { FECHA: input.fecha, ...(input.motivo && { MOTIVO: input.motivo }) },
       { headers: outboxHeaders(ctx), background: ctx.background },
     ),
   invalidates: (p) => soporteKeys(p.pkTactividadEstudiante),
@@ -93,11 +97,16 @@ registerOutboxHandler<MarcarFavoritoSoporteInput>({
   }),
 })
 
-/** `pk_tactividad_soporte`, o `null` si quedó en la outbox (sin conexión). */
+/** `pk_tactividad_soporte`; `null` si quedó en la outbox (sin conexión) y 0 si quedó en aprobación. */
 async function agregarObservacionSoporte(input: AgregarSoporteInput): Promise<number | null> {
   const outcome = await runOrQueue<AgregarSoportePayload, number>(
     "planilla.soporte",
-    { pkTactividadEstudiante: input.pkTactividadEstudiante, fecha: input.fecha, nombre: input.archivo.name },
+    {
+      pkTactividadEstudiante: input.pkTactividadEstudiante,
+      fecha: input.fecha,
+      nombre: input.archivo.name,
+      motivo: input.motivo,
+    },
     { files: { archivo: input.archivo } },
   )
   return outcome.queued ? null : outcome.result
@@ -136,6 +145,7 @@ export interface QuitarSoporteInput {
   pkTactividadEstudiante: number
   /** `yyyy-MM-dd`, mismo gate de asistencia que agregar/observar. */
   fecha: string
+  motivo?: string
 }
 
 async function quitarObservacionSoporte(input: QuitarSoporteInput): Promise<{ queued: boolean }> {

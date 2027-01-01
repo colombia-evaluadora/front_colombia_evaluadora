@@ -147,6 +147,10 @@ export function DialogReingresar({
           const { variant, texto } = mensajeLote(resultados, (n) =>
             uno && n === 1 ? `${nombreDe(matriculas[0])} volvió a Cursando.` : `${plural(n, "matrícula volvió", "matrículas volvieron")} a Cursando.`,
           )
+          if (variant === "error") {
+            setError({ id: Date.now(), message: texto })
+            return
+          }
           notify(texto, { variant })
           onDone?.()
           onOpenChange(false)
@@ -347,11 +351,13 @@ interface ReingresarMatriculaDialogProps {
   matricula: Matricula
   /** "icon" (fila de la tabla) o "button" (barra de detalle/edición). */
   trigger?: "icon" | "button"
+  /** En la fila: si no aplica, se ve inactiva (va al ⋮) en vez de desaparecer. */
+  motivoInactiva?: string | null
 }
 
-export function ReingresarMatriculaDialog({ matricula, trigger = "icon" }: ReingresarMatriculaDialogProps) {
+export function ReingresarMatriculaDialog({ matricula, trigger = "icon", motivoInactiva }: ReingresarMatriculaDialogProps) {
   const [open, setOpen] = useState(false)
-  if (matricula.status !== "Retirado") return null
+  if (matricula.status !== "Retirado" && motivoInactiva === undefined) return null
   return (
     <>
       <BotonAccion
@@ -360,6 +366,8 @@ export function ReingresarMatriculaDialog({ matricula, trigger = "icon" }: Reing
         ariaLabel={`Reingresar a ${nombreDe(matricula)}`}
         Icon={PersonAddIcon}
         onClick={() => setOpen(true)}
+        disabled={Boolean(motivoInactiva)}
+        motivoInactiva={motivoInactiva ?? undefined}
       />
       {open ? <DialogReingresar matriculas={[matricula]} onOpenChange={setOpen} /> : null}
     </>

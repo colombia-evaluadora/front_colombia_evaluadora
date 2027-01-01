@@ -77,6 +77,7 @@ export interface ValoracionRow {
   anulada: boolean
   puede_registrar_avance: boolean
   puede_marcar: boolean
+  puede_modificar?: boolean
   puede_aceptar_presencial: boolean
   puede_anular: boolean
   puede_anular_valoracion: boolean
@@ -430,6 +431,7 @@ export interface OpcionPeriodo {
   fecha_inicio: string
   fecha_fin: string
   fk_tsede: number
+  sede_nombre?: string
   es_vigente: boolean
 }
 
@@ -523,9 +525,10 @@ export interface IndicadorExtraedadRow {
   fk_testablecimiento: number
   total: number
   numerador: number
-  a_tiempo: number
-  tarde: number
-  vencidos: number
+  /** Los tres, null en los planes: solo tienen terminados y en curso. */
+  a_tiempo: number | null
+  tarde: number | null
+  vencidos: number | null
   pendientes: number
   exigibles: number
   en_curso_vencidos: number
@@ -1332,6 +1335,8 @@ export interface HistorialAcademicoObservacion {
   periodo: string
   observacion: string | null
   sin_registro: boolean
+  /** Observaciones definidas por área (la de `observacion` es la transversal). */
+  areas?: { fk_tasignatura: number; asignatura: string; observacion: string }[]
 }
 
 /** `GET /estudiantes/:MATRICULA/historial-academico` → columna `datos`: Evaluativo (`resultados`) o Formativo (`observaciones`). */

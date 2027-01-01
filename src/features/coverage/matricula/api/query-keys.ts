@@ -30,6 +30,7 @@ export const matriculaKeys = {
   snapshotPendiente: (id: number | string | undefined) => [...detalleAll, id, "snapshot-pendiente"] as const,
   capacidades: [...all, "capacidades"] as const,
   estudianteExistente: (documento: string) => [...all, "estudiante-existente", documento] as const,
+  personaRegistrada: (documento: string) => [...all, "persona-registrada", documento] as const,
   previaReactivar: (id: number | string | undefined) => [...detalleAll, id, "reactivar-previa"] as const,
   solicitudRetiro: (id: number | string | undefined) => [...detalleAll, id, "solicitud-retiro"] as const,
   /** Previas de las acciones de fila y lote: cuelgan de la lista, se refrescan con ella. */

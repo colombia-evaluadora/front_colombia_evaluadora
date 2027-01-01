@@ -2,10 +2,11 @@ import { useState } from "react"
 
 import { MarcoOpciones } from "@/components/marco-opciones"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
+import { IconoAyuda } from "@/components/titulo-con-ayuda"
 import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { FloppyDiskIcon, SpinnerIcon } from "@/components/ui/icons"
+import { FloppyDiskIcon, LockIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
@@ -14,23 +15,55 @@ import { useGuardarCorte, useGuardarIndicadoresApagados } from "@/features/inici
 import { useCorteQuery, useIndicadoresApagadosQuery } from "@/features/inicio/api/query/use-configuracion-query"
 import type { ContextoInicio, CorteIndicadores, IndicadoresApagados, ModoConfiguracion } from "@/features/inicio/api/types/inicio"
 
+// Textos de la ⓘ del prototipo (H.1.ATE.1); el del corte sin «13»: aquí son 15 indicadores.
+const AYUDA_APAGADOS =
+  "Indicadores que nacen apagados. Horas efectivas: horas programadas del horario de clase frente a las dictadas; lo enciende el Administrador territorial y lo ve el Supervisor territorial."
+const AYUDA_CORTE =
+  "Cada cuánto se miden los indicadores territoriales (matrícula contratada, extraedad, inclusión, planes, registro de asistencia y alertas) y qué día del mes. Rige desde el siguiente corte."
+
 const soloDigitos = (v: string) => v.replace(/\D/g, "").slice(0, 2)
 
-function Tarjeta({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Candado({ visible }: { visible: boolean }) {
+  if (!visible) return null
+  return <LockIcon aria-label="Solo lectura" className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+}
+
+function Tarjeta({ titulo, ayuda, children }: { titulo: string; ayuda: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-      <h3 className="text-sm font-semibold">{titulo}</h3>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-sm font-semibold">{titulo}</h3>
+        <IconoAyuda titulo={titulo} ayuda={ayuda} />
+      </div>
       {children}
     </section>
   )
 }
 
-function BotonGuardar({ habilitado, guardando, onClick }: { habilitado: boolean; guardando: boolean; onClick: () => void }) {
+interface BotonesGuardarProps {
+  /** Hay algo distinto de lo guardado: aparece Cancelar. */
+  cambios: boolean
+  habilitado: boolean
+  guardando: boolean
+  onCancelar: () => void
+  onGuardar: () => void
+}
+
+/** Sin cambios solo Guardar, deshabilitado; con cambios, Cancelar (vuelve a lo guardado) y Guardar (CLAUDE.md §13). */
+function BotonesGuardar({ cambios, habilitado, guardando, onCancelar, onGuardar }: BotonesGuardarProps) {
   return (
-    <Button type="button" size="sm" color="primary" variant="fill" className="w-fit" disabled={!habilitado || guardando} onClick={onClick}>
-      {guardando ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FloppyDiskIcon data-icon="inline-start" />}
-      Guardar
-    </Button>
+    <div className="flex flex-wrap gap-2">
+      {cambios && (
+        <Button type="button" size="sm" variant="outline" color="neutral" disabled={guardando} onClick={onCancelar}>
+          <XIcon data-icon="inline-start" />
+          Cancelar
+        </Button>
+      )}
+      <Button type="button" size="sm" color="primary" variant="fill" disabled={!habilitado || guardando} onClick={onGuardar}>
+        {guardando ? <SpinnerIcon data-icon="inline-start" className="animate-spin" /> : <FloppyDiskIcon data-icon="inline-start" />}
+        Guardar
+      </Button>
+    </div>
   )
 }
 
@@ -48,9 +81,9 @@ function FormApagados({ actual, modo }: { actual: IndicadoresApagados; modo: Mod
   })
   const consulta = modo === "CONSULTAR"
   return (
-    <Tarjeta titulo="Indicadores apagados">
+    <Tarjeta titulo="Indicadores apagados" ayuda={AYUDA_APAGADOS}>
       <ErrorNoticeBanner error={error} />
-      <MarcoOpciones id="inicio-horas-efectivas-marco" label="Horas efectivas" required>
+      <MarcoOpciones id="inicio-horas-efectivas-marco" label="Horas efectivas" required soloLectura={consulta}>
         <label
           htmlFor="inicio-horas-efectivas"
           className="flex w-fit cursor-pointer items-center gap-2 text-sm has-disabled:cursor-not-allowed has-disabled:opacity-60"
@@ -68,10 +101,15 @@ function FormApagados({ actual, modo }: { actual: IndicadoresApagados; modo: Mod
       </MarcoOpciones>
       {consulta && <NotaSoloConsulta />}
       {!consulta && (
-        <BotonGuardar
+        <BotonesGuardar
+          cambios={horas !== actual.horasEfectivas}
           habilitado={horas !== actual.horasEfectivas}
           guardando={guardar.isPending}
-          onClick={() => {
+          onCancelar={() => {
+            setError(null)
+            setHoras(actual.horasEfectivas)
+          }}
+          onGuardar={() => {
             setError(null)
             guardar.mutate({ horasEfectivas: horas })
           }}
@@ -93,32 +131,42 @@ function FormCorte({ actual, modo }: { actual: CorteIndicadores; modo: ModoConfi
   const errorDia = Number(dia) >= 1 && Number(dia) <= 28 ? null : "Entre 1 y 28."
   const cambios = Number(meses) !== actual.mesesEntreCortes || Number(dia) !== actual.diaCorte
   return (
-    <Tarjeta titulo="Corte de los indicadores">
+    <Tarjeta titulo="Corte de los indicadores" ayuda={AYUDA_CORTE}>
       <ErrorNoticeBanner error={error} />
       {/* Uno debajo del otro: en la columna de 300 px el rótulo flotante no cabe en media columna. */}
       <div className="flex flex-col gap-4 pt-2">
         <Field variant="outlined" data-invalid={Boolean(errorMeses) || undefined}>
-          <FieldLabel htmlFor="inicio-corte-meses">Meses entre cortes</FieldLabel>
-          <Input placeholder="Agregar"
-            id="inicio-corte-meses"
-            inputMode="numeric"
-            disabled={consulta}
-            value={meses}
-            aria-invalid={Boolean(errorMeses)}
-            onChange={(e) => setMeses(soloDigitos(e.target.value))}
-          />
+          <FieldLabel htmlFor="inicio-corte-meses">Meses entre cortes*</FieldLabel>
+          <div className="relative">
+            <Input
+              placeholder="Agregar"
+              id="inicio-corte-meses"
+              inputMode="numeric"
+              disabled={consulta}
+              className={consulta ? "pr-9" : undefined}
+              value={meses}
+              aria-invalid={Boolean(errorMeses)}
+              onChange={(e) => setMeses(soloDigitos(e.target.value))}
+            />
+            <Candado visible={consulta} />
+          </div>
           {errorMeses && <FieldError>{errorMeses}</FieldError>}
         </Field>
         <Field variant="outlined" data-invalid={Boolean(errorDia) || undefined}>
-          <FieldLabel htmlFor="inicio-corte-dia">Día del corte</FieldLabel>
-          <Input placeholder="Agregar"
-            id="inicio-corte-dia"
-            inputMode="numeric"
-            disabled={consulta}
-            value={dia}
-            aria-invalid={Boolean(errorDia)}
-            onChange={(e) => setDia(soloDigitos(e.target.value))}
-          />
+          <FieldLabel htmlFor="inicio-corte-dia">Día del corte*</FieldLabel>
+          <div className="relative">
+            <Input
+              placeholder="Agregar"
+              id="inicio-corte-dia"
+              inputMode="numeric"
+              disabled={consulta}
+              className={consulta ? "pr-9" : undefined}
+              value={dia}
+              aria-invalid={Boolean(errorDia)}
+              onChange={(e) => setDia(soloDigitos(e.target.value))}
+            />
+            <Candado visible={consulta} />
+          </div>
           {errorDia && <FieldError>{errorDia}</FieldError>}
         </Field>
       </div>
@@ -128,10 +176,16 @@ function FormCorte({ actual, modo }: { actual: CorteIndicadores; modo: ModoConfi
         <p className="text-xs text-muted-foreground">Vale para los 15 indicadores territoriales y queda en la Bitácora.</p>
       )}
       {!consulta && (
-        <BotonGuardar
+        <BotonesGuardar
+          cambios={cambios}
           habilitado={cambios && !errorMeses && !errorDia}
           guardando={guardar.isPending}
-          onClick={() => {
+          onCancelar={() => {
+            setError(null)
+            setMeses(String(actual.mesesEntreCortes))
+            setDia(String(actual.diaCorte))
+          }}
+          onGuardar={() => {
             setError(null)
             guardar.mutate({ mesesEntreCortes: Number(meses), diaCorte: Number(dia) })
           }}

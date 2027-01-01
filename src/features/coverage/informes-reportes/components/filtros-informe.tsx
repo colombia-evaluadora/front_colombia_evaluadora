@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { evalCol } from "@/lib/eval-col-client"
-
 import { coberturaInformesReportesRoute } from "@/router"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { fetchGrados } from "@/features/coverage/matricula/api/query/use-matricula-dependent-catalogs-query"
 import { useMatriculaCatalogQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { useListaFiltroQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
+import { useAlcanceInforme } from "@/features/coverage/informes-reportes/api/alcance"
 import { informesKeys, usePeriodosInformeQuery } from "@/features/coverage/informes-reportes/api/informes"
 import { useGruposAdmisionQuery } from "@/features/coverage/informes-reportes/api/cobertura"
 import { useGradosCatalogQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
@@ -35,10 +34,20 @@ const unicos = (vs: string[]) => [...new Set(vs.filter(Boolean))].map((v) => ({ 
  * Sede, Jornada, Período (Abiertos y Cerrados, con su estado) y Grado, más los
  * campos extra que pida el informe. Cambiar uno limpia los que dependen de él.
  */
-export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo[]; soloCerrados?: boolean }) {
+export function FiltrosInforme({
+  campos,
+  soloCerrados = false,
+  obligatorios = [],
+}: {
+  campos: Campo[]
+  soloCerrados?: boolean
+  /** Hay que elegir uno: sin la opción «Todos». */
+  obligatorios?: Campo[]
+}) {
+  const todos = (campo: Campo, texto = "Todos") => (obligatorios.includes(campo) ? "" : texto)
   const search = coberturaInformesReportesRoute.useSearch()
   const navigate = coberturaInformesReportesRoute.useNavigate()
-  const { data: periodos = [] } = usePeriodosInformeQuery()
+  const { data: periodos = [], isSuccess } = usePeriodosInformeQuery()
   const { data: grados = [] } = useQuery({
     queryKey: [...informesKeys.all, "grados", search.periodo ?? "none"] as const,
     queryFn: () => fetchGrados(search.periodo ?? 0),
@@ -54,19 +63,8 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
   const { data: estadosTraslado = [] } = useListaFiltroQuery("ESTADO_TRASLADO_RESERVA", "codigo")
   const { data: edades = [] } = useListaFiltroQuery("SITUACION_EDAD", "codigo")
   const { data: modalidades = [] } = useListaFiltroQuery("MODALIDAD_MATRICULA", "pk")
-  // Municipios y establecimientos del alcance: los mismos que ofrece Estudiantes fuera de matrícula.
-  const conAlcance = campos.includes("municipio") || campos.includes("origen")
-  const { data: alcance } = useQuery({
-    queryKey: [...informesKeys.all, "fuera-matricula-opciones"] as const,
-    queryFn: async () => {
-      const [fila] = await evalCol.getRows<{ opciones: { establecimientos: { value: string; label: string }[]; municipios: { value: string; label: string }[] } }>(
-        "/informes-reportes/fuera-matricula/opciones",
-      )
-      return fila?.opciones
-    },
-    staleTime: 5 * 60_000,
-    enabled: conAlcance,
-  })
+  // C.4.COB.6a: quien solo ve su establecimiento no filtra por municipio ni por origen.
+  const alcance = useAlcanceInforme(campos.includes("municipio") || campos.includes("origen"))
   const opcionesGrado = conPeriodo
     ? grados.map((g) => ({ value: String(g.valor), label: g.nombre }))
     : catalogoGrados.map((g) => ({ value: String(g.valor), label: g.nombre }))
@@ -92,12 +90,13 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
         <ComboOpciones id="inf-f-sede" label="Sede" todos="Todas" size="sm" value={search.sede ?? ""} options={unicos(periodos.map((p) => p.sede))} onChange={(v) => set("sede", v)} />
       )}
       {campos.includes("jornada") && (
-        <ComboOpciones id="inf-f-jornada" label="Jornada" todos="Todas" size="sm" value={search.jornada ?? ""} options={unicos(enSede.map((p) => p.jornada))} onChange={(v) => set("jornada", v)} />
+        <ComboOpciones id="inf-f-jornada" label="Jornada" todos={todos("jornada", "Todas")} size="sm" value={search.jornada ?? ""} options={unicos(enSede.map((p) => p.jornada))} onChange={(v) => set("jornada", v)} />
       )}
       {campos.includes("periodo") && (
         <ComboOpciones
           id="inf-f-periodo"
           label="Período"
+          todos={todos("periodo")}
           size="sm"
           value={search.periodo ? String(search.periodo) : ""}
           options={enJornada.map((p) => ({
@@ -105,12 +104,15 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
             label: `${[p.anio, p.nombre].filter(Boolean).join(" · ")} (${p.estado === "CERRADO" ? "Cerrado" : "Abierto"})`,
           }))}
           onChange={(v) => set("periodo", v)}
+          disabled={isSuccess && soloCerrados && !enJornada.length}
+          placeholder={isSuccess && soloCerrados && !enJornada.length ? "No hay períodos cerrados" : undefined}
         />
       )}
       {campos.includes("grado") && (
         <ComboOpciones
           id="inf-f-grado"
           label="Grado"
+          todos={todos("grado")}
           size="sm"
           value={search.grado != null ? String(search.grado) : ""}
           options={opcionesGrado}
@@ -123,6 +125,7 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
         <ComboOpciones
           id="inf-f-grupo-admision"
           label="Grupo de admisión"
+          todos={todos("grupoAdmision")}
           size="sm"
           value={search.grupoAdmision ? String(search.grupoAdmision) : ""}
           options={grupos.map((g) => ({ value: String(g.id), label: g.nombre }))}
@@ -138,17 +141,17 @@ export function FiltrosInforme({ campos, soloCerrados = false }: { campos: Campo
       {campos.includes("modalidad") && (
         <ComboOpciones id="inf-f-modalidad" label="Modalidad" todos="Todas" size="sm" value={search.modalidad != null ? String(search.modalidad) : ""} options={aOpciones(modalidades)} onChange={(v) => set("modalidad", v)} />
       )}
-      {campos.includes("municipio") && (
-        <ComboOpciones id="inf-f-municipio" label="Municipio" todos="Todos" size="sm" value={search.municipio ? String(search.municipio) : ""} options={alcance?.municipios ?? []} onChange={(v) => set("municipio", v)} />
+      {alcance.veVarios && campos.includes("municipio") && (
+        <ComboOpciones id="inf-f-municipio" label="Municipio" todos="Todos" size="sm" value={search.municipio ? String(search.municipio) : ""} options={alcance.municipios} onChange={(v) => set("municipio", v)} />
       )}
-      {campos.includes("origen") && (
+      {alcance.veVarios && campos.includes("origen") && (
         <ComboOpciones
           id="inf-f-origen"
           label="Establecimiento de origen"
           todos="Todos"
           size="sm"
           value={search.establecimiento ? String(search.establecimiento) : ""}
-          options={alcance?.establecimientos ?? []}
+          options={alcance.establecimientos}
           onChange={(v) => set("origen", v)}
         />
       )}

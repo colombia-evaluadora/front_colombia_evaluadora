@@ -17,6 +17,7 @@ import { AGE_SITUATION_LABELS } from "@/features/coverage/shared/api/ui-mappings
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TabNotasHomologadas } from "@/features/coverage/matricula/components/notas-homologadas/tab-notas-homologadas"
 import type { MatriculaStatus } from "@/features/coverage/matricula/api/types/matricula"
+import { useConNotasHomologadas } from "@/features/coverage/matricula/hooks/use-con-notas-homologadas"
 import { useMatriculaGradeLabel } from "@/features/coverage/matricula/hooks/use-matricula-grade-label"
 import { SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
@@ -59,6 +60,7 @@ function MatriculaDetailPageContent() {
     sedeId: data?.details?.sedeId,
     sedeNombre: data?.details?.academic.campus,
   })
+  const conNotas = useConNotasHomologadas(matriculaId)
   const { data: catalogs } = useMatriculaCampusesQuery()
   const { data: municipalities = [] } = useMunicipalitiesQuery()
   const {
@@ -145,11 +147,13 @@ function MatriculaDetailPageContent() {
       {data?.status === "ok" && data.matricula && details && (
         <TableScreenBody>
           <Tabs defaultValue="datos">
-            <TabsList>
-              <TabsTrigger value="datos">Datos de la matrícula</TabsTrigger>
-              <TabsTrigger value="notas">Notas homologadas</TabsTrigger>
-            </TabsList>
-            <TabsContent value="datos" className="pt-4">
+            {conNotas && (
+              <TabsList>
+                <TabsTrigger value="datos">Datos de la matrícula</TabsTrigger>
+                <TabsTrigger value="notas">Notas homologadas</TabsTrigger>
+              </TabsList>
+            )}
+            <TabsContent value="datos" className="pt-4 first:pt-0">
               <div className="flex flex-col gap-6">
                 {/* Ver detalle largo: buscador y acciones en una línea; cada sección como ficha (CLAUDE.md §13). */}
                 <DetalleConBusqueda

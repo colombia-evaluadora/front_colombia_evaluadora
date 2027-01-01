@@ -153,6 +153,8 @@ export interface BitacoraEvento {
   esSistema: boolean
   sede: string | null
   jornada: string | null
+  /** De una entidad global (sin establecimiento); solo le llegan al Superadministrador. */
+  esGlobal?: boolean
   entidad: string
   registro: string
   accion: BitacoraAccion

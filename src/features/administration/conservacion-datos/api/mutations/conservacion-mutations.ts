@@ -108,7 +108,7 @@ export function useSaveAmpliacion({
  */
 async function disponer(v: { pkPolitica: number; pkEstablecimiento: number; acta: File; motivo: string }) {
   await postMultipart(
-    `/files/eval-col${BASE}/vencidos/disponer`,
+    `/eval-col${BASE}/vencidos/disponer`,
     {
       PK_POLITICA: v.pkPolitica,
       PK_ESTABLECIMIENTO: v.pkEstablecimiento,

@@ -2,7 +2,7 @@
 
 import { useOnlineOnly } from "@/lib/offline/use-online-only"
 import { useMenuPermission } from "@/features/navigation/api/use-menu-permission"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
 
 import { DataTable, DataTableViewOptions } from "@/components/data-table"
@@ -42,12 +42,19 @@ export function CurricularReferencesDataTable() {
   const { data: pedagogicalApproaches = [] } = usePedagogicalApproachesQuery()
   const { data: evaluationTypes = [] } = useEvaluationTypesQuery()
 
-  const { data, isPending, isError, error, refetch } = useCurricularReferencesQuery({
+  const { data, isPending, isPlaceholderData, isError, error, refetch } = useCurricularReferencesQuery({
     filters: queryFilters,
     sorting,
     pageIndex,
     pageSize,
   })
+
+  // Una página que ya no existe (enlace guardado, lista reducida) llega vacía y sin total.
+  const sinFilas = data?.rows.length === 0
+  const paginaFueraDeRango = sinFilas && !isPlaceholderData && pageIndex > 0
+  useEffect(() => {
+    if (paginaFueraDeRango) goToPage(0)
+  }, [paginaFueraDeRango, goToPage])
 
   const [editorOpen, setEditorOpen] = useState(false)
   const soloEnLinea = useOnlineOnly()
@@ -144,7 +151,8 @@ export function CurricularReferencesDataTable() {
       <TableScreenBody>
         <DataTable
           table={table}
-          isPending={isPending}
+          // Mientras se vuelve a una página válida no se anuncia un listado vacío.
+          isPending={isPending || (sinFilas && (isPlaceholderData || pageIndex > 0))}
           // Sin red se muestran los datos restaurados de IndexedDB en vez del error.
           isError={isError && !data}
           onRetry={refetch}

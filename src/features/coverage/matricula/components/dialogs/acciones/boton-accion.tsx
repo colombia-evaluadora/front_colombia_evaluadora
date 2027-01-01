@@ -41,6 +41,8 @@ interface Entrada {
 
 const AccionesFilaContext = createContext<{
   registrar: (id: string, entrada: Entrada) => () => void
+  /** Una acción ya registrada cambió de activa a inactiva (o al revés): recalcular el reparto. */
+  avisarCambio: () => void
   visibles: ReadonlySet<string>
 } | null>(null)
 
@@ -53,15 +55,19 @@ const AccionesFilaContext = createContext<{
 export function AccionesFila({
   limite = 4,
   ocultar,
+  inactivasAlMenu = false,
   children,
 }: {
   limite?: number
   ocultar?: readonly string[]
+  /** A la vista solo las activas (las que más se usan van primero en el orden); las inactivas, al ⋮. */
+  inactivasAlMenu?: boolean
   children: ReactNode
 }) {
   const entradas = useRef(new Map<string, Entrada>())
   const [version, setVersion] = useState(0)
   const [orden, setOrden] = useState<string[]>([])
+  const [inactivas, setInactivas] = useState<ReadonlySet<string>>(() => new Set())
 
   // Estable entre renders: si cambiara, cada acción se volvería a registrar en bucle.
   const [registrar] = useState(() => (id: string, entrada: Entrada) => {
@@ -73,6 +79,8 @@ export function AccionesFila({
     }
   })
 
+  const [avisarCambio] = useState(() => () => setVersion((v) => v + 1))
+
   // Orden del DOM: las que se montan después (permisos, datos) no saltan al final.
   useLayoutEffect(() => {
     const ids = [...entradas.current.keys()].sort((a, b) => {
@@ -82,17 +90,21 @@ export function AccionesFila({
       return ea.compareDocumentPosition(eb) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
     })
     setOrden((prev) => (prev.length === ids.length && prev.every((x, i) => x === ids[i]) ? prev : ids))
+    const off = ids.filter((id) => entradas.current.get(id)?.datos.current.disabled)
+    setInactivas((prev) => (prev.size === off.length && off.every((id) => prev.has(id)) ? prev : new Set(off)))
   }, [version])
 
   const ofrecidas = ocultar?.length
     ? orden.filter((id) => !ocultar.includes(entradas.current.get(id)?.datos.current.label ?? ""))
     : orden
-  const sobran = ofrecidas.length > limite
-  const visibles = new Set(sobran ? ofrecidas.slice(0, limite) : ofrecidas)
-  const enMenu = sobran ? ofrecidas.slice(limite) : []
+  const inactiva = (id: string) => inactivas.has(id)
+  const candidatas = inactivasAlMenu ? ofrecidas.filter((id) => !inactiva(id)) : ofrecidas
+  const visibles = new Set(candidatas.slice(0, limite))
+  const resto = ofrecidas.filter((id) => !visibles.has(id))
+  const enMenu = inactivasAlMenu ? [...resto.filter((id) => !inactiva(id)), ...resto.filter(inactiva)] : resto
 
   return (
-    <AccionesFilaContext.Provider value={{ registrar, visibles }}>
+    <AccionesFilaContext.Provider value={{ registrar, avisarCambio, visibles }}>
       <div className="flex items-center justify-end gap-1">
         {children}
         {enMenu.length > 0 ? (
@@ -176,6 +188,11 @@ export function BotonAccion({
     if (!enFila || !registrar) return
     return registrar(id, { datos, ancla })
   }, [enFila, registrar, id])
+  // Al cambiar el estado de la fila (p. ej. tras retirar) la acción pasa entre los íconos y el ⋮.
+  const avisarCambio = fila?.avisarCambio
+  useLayoutEffect(() => {
+    if (enFila) avisarCambio?.()
+  }, [enFila, avisarCambio, disabled])
 
   // Dentro del ⋮ «Más acciones» del celular (`AccionesSecundarias`): ítem del menú.
   if (modo === "button" && enMenu)

@@ -10,6 +10,8 @@ export const informesSearchSchema = z.object({
   sede: z.coerce.number().optional().catch(undefined),
   anio: z.coerce.number().optional().catch(undefined),
   jornada: z.coerce.number().optional().catch(undefined),
+  /** Período académico (modalidad y ciclo), cuando la jornada tiene varios. */
+  ciclo: z.coerce.number().optional().catch(undefined),
   /** Incluye `PERIODO_FINAL_ID` cuando está marcado el checkbox "Final":
    *  no es un período del calendario, pero se elige y viaja con los demás. */
   periodos: z.array(z.coerce.number()).optional().catch(undefined),

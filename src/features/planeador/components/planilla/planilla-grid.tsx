@@ -20,6 +20,8 @@ import {
 } from "@/features/planeador/components/planilla/celda-nota-popover"
 import { CeldaObservacionTrigger } from "@/features/planeador/components/planilla/celda-observacion-trigger"
 import { esColumnaFormativa } from "@/features/planeador/lib/actividad-formativa"
+import { AYUDA_NOTA_ANTERIOR, textoNotaAnterior } from "@/features/planeador/lib/registro-formativo"
+import { formatoNotaUnDecimal } from "@/features/planeador/lib/formato-resultados"
 import { todayDateOnly } from "@/features/academic-management/commons/utils/fechas"
 import { useStudyPlanSubjectLabel } from "@/features/establishment/academic-period/api/query/use-study-plan-subject-label"
 import { planeadorKeys } from "@/features/planeador/api/query-keys"
@@ -73,7 +75,7 @@ function CeldaPromedioUnidad({ fila, fkTunidad }: { fila: PlanillaFila; fkTunida
       ?.notaUnidadHomologada ?? null
   return (
     <td className="bg-muted/20 px-4 py-1.5 align-middle font-semibold" data-testid="promedio-unidad">
-      {promedio != null ? promedio.toFixed(2) : <span className="text-muted-foreground">—</span>}
+      {promedio != null ? formatoNotaUnDecimal(promedio) : <span className="text-muted-foreground">—</span>}
     </td>
   )
 }
@@ -116,7 +118,7 @@ export function PlanillaGrid({
   if (columnas.length === 0) {
     return (
       <div className="text-muted-foreground px-6 py-12 text-center text-sm">
-        {`No hay actividades para el Grado/Grupo/${subjectLabel}/Periodo elegidos.`}
+        {`No hay nada planeado para el Grado/Grupo/${subjectLabel}/Periodo elegidos.`}
       </div>
     )
   }
@@ -124,7 +126,7 @@ export function PlanillaGrid({
   if (filas.length === 0) {
     return (
       <div className="text-muted-foreground px-6 py-12 text-center text-sm">
-        Ninguna de estas actividades tiene estudiantes asignados.
+        Todavía no hay estudiantes asignados.
       </div>
     )
   }
@@ -251,7 +253,7 @@ export function PlanillaGrid({
                       <td key={columna.pkTactividad} className="bg-muted/40 px-4 py-1.5 align-middle">
                         <span
                           className="text-muted-foreground inline-flex"
-                          title="Este estudiante no está asignado a esta actividad."
+                          title="Este estudiante no está asignado."
                           aria-label="No asignado"
                         >
                           <LockIcon />
@@ -260,6 +262,7 @@ export function PlanillaGrid({
                     )
                   }
                   if (esFormativa(columna, celda)) {
+                    const notaAnterior = textoNotaAnterior(celda?.calificacion, celda?.valoracion)
                     return (
                       <td key={columna.pkTactividad} className="px-4 py-1.5 align-middle">
                         <div className="flex items-center gap-1.5">
@@ -284,6 +287,15 @@ export function PlanillaGrid({
                             <span className="text-muted-foreground">Agregar observación</span>
                           )}
                         </div>
+                        {notaAnterior && (
+                          <span
+                            className="text-muted-foreground inline-flex items-center gap-1 text-xs"
+                            title={AYUDA_NOTA_ANTERIOR}
+                          >
+                            <LockIcon className="size-3.5" aria-hidden />
+                            Nota anterior: {notaAnterior}
+                          </span>
+                        )}
                       </td>
                     )
                   }
@@ -350,10 +362,10 @@ export function PlanillaGrid({
                             original={celda.calificacionHomologada}
                             refuerzo={celda.recuperacionHomologada}
                             computa={nota}
-                            formato={(n) => n.toFixed(2)}
+                            formato={(n) => formatoNotaUnDecimal(n)}
                           />
                         ) : nota !== null ? (
-                          <span className="w-12 font-medium">{nota.toFixed(2)}</span>
+                          <span className="w-12 font-medium">{formatoNotaUnDecimal(nota)}</span>
                         ) : (
                           <span className="text-muted-foreground">Agregar</span>
                         )}
@@ -398,11 +410,11 @@ export function NotaConCambio({ nota, anterior, titulo }: { nota: number; anteri
   return (
     <div className="flex flex-col leading-tight" title={cambio ? titulo : undefined}>
       <span className="inline-flex items-center gap-0.5 font-medium">
-        {nota.toFixed(2)}
+        {formatoNotaUnDecimal(nota)}
         {cambio &&
           (nota > anterior ? <CaretUpIcon className="text-green" /> : <CaretDownIcon className="text-red" />)}
       </span>
-      {cambio && <span className="text-muted-foreground text-xs">{anterior.toFixed(2)}</span>}
+      {cambio && <span className="text-muted-foreground text-xs">{formatoNotaUnDecimal(anterior)}</span>}
     </div>
   )
 }

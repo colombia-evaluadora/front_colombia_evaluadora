@@ -26,10 +26,11 @@ import {
   useResponderPregunta,
 } from "@/features/comunicaciones/cuestionario/api/mutations/use-acciones-intento"
 import { useIntentoEstudianteQuery } from "@/features/comunicaciones/cuestionario/api/query/use-cuestionario-estudiante-query"
-import type { IntentoEstudiante } from "@/features/comunicaciones/cuestionario/api/types"
+import type { IntentoEstudiante, RespuestaIntento } from "@/features/comunicaciones/cuestionario/api/types"
 import { PreguntaIntentoCampo } from "@/features/comunicaciones/cuestionario/components/pregunta-intento"
 import { useRelojIntento } from "@/features/comunicaciones/cuestionario/hooks/use-reloj-intento"
-import { estaRespondida, formatoReloj, sinResponder } from "@/features/comunicaciones/cuestionario/lib/intento"
+import { crearColaGuardado } from "@/features/comunicaciones/cuestionario/lib/cola-guardado"
+import { conBorrador, estaRespondida, formatoReloj, sinResponder } from "@/features/comunicaciones/cuestionario/lib/intento"
 
 /** W.19.CUE.2: presentación del intento, una pregunta a la vez, con el reloj del servidor y guardado automático. */
 export function CuestionarioIntentoPage() {
@@ -77,15 +78,51 @@ function Intento({
   const enCurso = i.estado === "EN_CURSO"
   const restante = useRelojIntento(enCurso ? i.segundosRestantes : null, recibidoEn)
   const vencido = restante === 0
-  const p = i.preguntas[actual]
-  const total = i.preguntas.length
-  const pendientes = sinResponder(i.preguntas)
+  const [borradores, setBorradores] = useState<Record<number, RespuestaIntento>>({})
+  const [sinGuardar, setSinGuardar] = useState(0)
+  const [cola] = useState(() =>
+    crearColaGuardado<RespuestaIntento>(
+      (r) =>
+        responder.mutateAsync(r).catch((e) => {
+          notify(getErrorMessage(e), { variant: "error" })
+          throw e
+        }),
+      setSinGuardar,
+    ),
+  )
+  const guardar = (r: RespuestaIntento, espera?: number) => {
+    setBorradores((prev) => ({ ...prev, [r.pkPregunta]: r }))
+    cola.programar(r.pkPregunta, r, espera)
+  }
+  const preguntas = i.preguntas.map((x) => conBorrador(x, borradores[x.pkPregunta]))
+  const p = preguntas[actual]
+  const total = preguntas.length
+  const pendientes = sinResponder(preguntas)
+
+  // Cerrar o recargar con respuestas sin confirmar pide confirmación.
+  useEffect(() => {
+    if (!enCurso || sinGuardar === 0) return
+    const avisar = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener("beforeunload", avisar)
+    return () => window.removeEventListener("beforeunload", avisar)
+  }, [enCurso, sinGuardar])
+
+  async function entregar() {
+    if (!(await cola.vaciar())) {
+      notify("No se pudieron guardar todas las respuestas. Revise la conexión e intente de nuevo.", { variant: "error" })
+      return
+    }
+    finalizar.mutate(undefined, {
+      onSuccess: volver,
+      onError: (e) => notify(getErrorMessage(e), { variant: "error" }),
+    })
+  }
   const volver = () => void navigate({ to: paths.app.comunicacionesCuestionario.getHref(actividadId) })
 
-  // Al llegar a cero, el servidor cierra el intento al releerlo.
+  // Al llegar a cero se envía lo que esperaba y el servidor cierra el intento al releerlo.
   useEffect(() => {
-    if (vencido) onVencido()
-  }, [vencido, onVencido])
+    if (vencido) void cola.vaciar().then(() => onVencido())
+  }, [vencido, onVencido, cola])
 
   return (
     <TableScreen>
@@ -102,8 +139,12 @@ function Intento({
                   <ClockIcon aria-hidden className="size-4" />
                   {formatoReloj(restante ?? 0)}
                 </span>
-                {i.guardadoEn && (
-                  <span className="text-muted-foreground">Guardado {format(new Date(i.guardadoEn), "HH:mm")}</span>
+                {sinGuardar > 0 ? (
+                  <span className="text-yellow">Cambios sin guardar</span>
+                ) : (
+                  i.guardadoEn && (
+                    <span className="text-muted-foreground">Guardado {format(new Date(i.guardadoEn), "HH:mm")}</span>
+                  )
                 )}
               </span>
             ) : (
@@ -124,10 +165,11 @@ function Intento({
           <PreguntaIntentoCampo
             key={p.pkPregunta}
             p={p}
+            pkIntento={i.pkIntento}
             numero={actual + 1}
             total={total}
             soloLectura={!enCurso || vencido}
-            onGuardar={(r) => responder.mutate(r, { onError: (e) => notify(getErrorMessage(e), { variant: "error" }) })}
+            onGuardar={guardar}
           />
         )}
       </TableScreenBody>
@@ -137,7 +179,7 @@ function Intento({
           Anterior
         </Button>
         <nav aria-label="Preguntas" className="flex flex-wrap gap-1">
-          {i.preguntas.map((x, n) => (
+          {preguntas.map((x, n) => (
             <Button
               key={x.pkPregunta}
               size="icon-sm"
@@ -183,14 +225,7 @@ function Intento({
               <XIcon data-icon="inline-start" aria-hidden />
               Cancelar
             </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() =>
-                finalizar.mutate(undefined, {
-                  onSuccess: volver,
-                  onError: (e) => notify(getErrorMessage(e), { variant: "error" }),
-                })
-              }
-            >
+            <AlertDialogAction onClick={() => void entregar()}>
               <CheckIcon data-icon="inline-start" aria-hidden />
               Finalizar
             </AlertDialogAction>

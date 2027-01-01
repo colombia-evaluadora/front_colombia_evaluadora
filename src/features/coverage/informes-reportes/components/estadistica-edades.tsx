@@ -27,7 +27,7 @@ import { coberturaInformesReportesRoute } from "@/router"
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { useContextoTerritorialQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import { camelizar } from "@/features/coverage/matricula-complementaria/api/convocatorias"
-import { useMatriculaStatusOptionsQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
+import { useEstadosMatriculaFiltroQuery } from "@/features/coverage/matricula/api/query/use-matricula-catalog-select"
 import { AGE_SITUATION_LABELS } from "@/features/coverage/shared/api/ui-mappings"
 import type { AgeSituation } from "@/features/coverage/matricula/api/types/matricula"
 import { useGradosCatalogQuery, useMetodologiasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
@@ -41,6 +41,7 @@ import {
   columnasEdades,
   filasVisibles,
   indexar,
+  nivelesAgrupacion,
   nivelesMaximos,
   rangoEdades,
   SITUACIONES,
@@ -59,6 +60,7 @@ const pct = (n: number, t: number) => (t ? Math.round((n / t) * 100) : 0)
 const celda = (n: number, t: number) => (n ? `${n} · ${pct(n, t)} %` : "—")
 const decimal = (v: number | null) => (v == null ? "—" : String(Number(v).toFixed(1)).replace(".", ","))
 const centro = "px-3 py-2 text-center tabular-nums"
+const FEMENINOS = new Set(["Sede", "Jornada", "Metodología"])
 const unicos = (vs: string[]) => [...new Set(vs.filter(Boolean))].map((v) => ({ value: v, label: v }))
 
 function useConteos(search: InformesSearch) {
@@ -123,6 +125,10 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
   const generoDe = (n: NodoEdad) => new Map(de("G", n).map((c) => [c.clave ?? "Sin género", c]))
   const situacionDe = (n: NodoEdad) => new Map(de("S", n).map((c) => [c.clave ?? "SIN_CALCULAR", c.cantidad]))
   const total = raiz?.total.cantidad ?? 0
+  const encabezadoAgrupacion = nivelesAgrupacion(agrupar)
+    .slice(0, desglosar ? niveles + 1 : 1)
+    .map((v) => agrupaciones.find((a) => a.value === v)?.label ?? "Grado")
+    .join(" › ")
 
   const etiquetaFila = (n: NodoEdad) => (
     <span className="flex items-center gap-1" style={{ paddingLeft: `${(n.nivel - 1) * 1.25}rem` }}>
@@ -157,7 +163,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
             <ComboOpciones id="eda-columnas" label="Columnas" size="sm" todos={false} value={modo} options={modosColumnas} onChange={(v) => set("columnas", v)} />
           </div>
           {/* Como el prototipo: interruptores en línea y Niveles de detalle «[n] de N» junto a Desglosar. */}
-          <div className="flex h-9 flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex min-h-9 flex-wrap items-center gap-x-6 gap-y-2">
             <Interruptor
               label="Incluir estudiantes"
               checked={incluir}
@@ -209,7 +215,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
           <div className="flex flex-col gap-6">
             <Tabla
               cabecera={[
-                agrupaciones.find((a) => a.value === agrupar)?.label ?? "Grado",
+                encabezadoAgrupacion,
                 ...cols.map((c) => c.label),
                 ...(genero ? generos : []),
                 <TituloConAyuda
@@ -231,7 +237,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
                     ...(genero
                       ? generos.map((x) => {
                           const v = g.get(x)
-                          return v ? `${v.cantidad} · ${decimal(v.edadPromedio)} años` : "—"
+                          return v ? `${v.cantidad} · ${v.edadPromedio == null ? "—" : `${decimal(v.edadPromedio)} años`}` : "—"
                         })
                       : []),
                     String(t),
@@ -241,7 +247,7 @@ export function EstadisticaEdades({ encabezado }: { encabezado: ReactNode }) {
             />
             <Tabla
               cabecera={[
-                agrupaciones.find((a) => a.value === agrupar)?.label ?? "Grado",
+                encabezadoAgrupacion,
                 <Tooltip key="recomendada">
                   <TooltipTrigger render={<span className="cursor-help underline decoration-dotted underline-offset-4" />}>
                     Edad recomendada
@@ -520,7 +526,7 @@ export function FiltrosEdades() {
   const navigate = coberturaInformesReportesRoute.useNavigate()
   const { data: periodos = [] } = usePeriodosInformeQuery()
   const { data: grados = [] } = useGradosCatalogQuery()
-  const { data: estados = [] } = useMatriculaStatusOptionsQuery()
+  const { data: estados = [] } = useEstadosMatriculaFiltroQuery()
   const { data: metodologias = [] } = useMetodologiasQuery()
 
   // Establecimiento solo para roles territoriales; sus períodos ya vienen limitados a su alcance (Regla 79).
@@ -533,6 +539,7 @@ export function FiltrosEdades() {
   const enSede = enEe.filter((p) => !sedes.length || sedes.includes(p.sede))
   const enAnio = enSede.filter((p) => !search.anio || p.anio === search.anio)
   const enJornada = enAnio.filter((p) => !jornadas.length || jornadas.includes(p.jornada))
+  const variasSedes = new Set(enJornada.map((p) => p.sede)).size > 1
 
   // El back filtra por períodos: con establecimientos elegidos y ningún período, van los de esos
   // establecimientos (con sede, año y jornada); [-1] si no hay ninguno, para no caer en «todos».
@@ -560,7 +567,7 @@ export function FiltrosEdades() {
   const multi = (id: string, label: string, value: string[], opciones: { value: string; label: string }[], onChange: (v: string[]) => void) => (
     <Field variant="outlined" className="gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <SelectOpciones id={id} size="sm" multiple placeholder="Todos" value={value} opciones={opciones} onValueChange={onChange} />
+      <SelectOpciones id={id} size="sm" multiple placeholder={FEMENINOS.has(label) ? "Todas" : "Todos"} value={value} opciones={opciones} onValueChange={onChange} />
     </Field>
   )
   const vacioANull = <T,>(v: T[]) => (v.length ? v : undefined)
@@ -600,7 +607,8 @@ export function FiltrosEdades() {
         (search.ePeriodos ?? []).map(String),
         enJornada.map((p) => ({
           value: String(p.id),
-          label: `${[p.sede, p.jornada, p.nombre].filter(Boolean).join(" · ")} (${p.estado === "CERRADO" ? "Cerrado" : "Abierto"})`,
+          // La sede al final: es larga y tapaba lo que distingue a cada período.
+          label: `${p.nombre} · ${p.jornada} (${p.estado === "CERRADO" ? "Cerrado" : "Abierto"})${variasSedes ? ` · ${p.sede}` : ""}`,
         })),
         (v) => set({ ePeriodos: vacioANull(v.map(Number)) }),
       )}

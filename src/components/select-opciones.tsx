@@ -1,3 +1,4 @@
+import { ChipsSeleccion } from "@/components/chips-seleccion"
 import type { InputVariant } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toSelectItemsMap } from "@/lib/catalog-options"
@@ -49,9 +50,6 @@ type Comunes = {
 type Simple = Comunes & { multiple?: false; value: string; onValueChange: (valor: string) => void }
 type Multiple = Comunes & { multiple: true; value: string[]; onValueChange: (valores: string[]) => void }
 
-/** Caracteres de etiquetas que caben en el campo de un selector múltiple antes del «+ N». */
-const MAX_CARACTERES = 36
-
 export function SelectOpciones(props: Simple | Multiple) {
   const { id, opciones, placeholder = "Seleccione", disabled, size, variant, className } = props
   const etiquetas = etiquetasSelect(opciones)
@@ -68,31 +66,11 @@ export function SelectOpciones(props: Simple | Multiple) {
     >
       {props.multiple ? (
         <SelectValue placeholder={placeholder}>
-          {/* Siempre una línea: las dos primeras etiquetas y el resto como «+ N». */}
+          {/* Lo elegido como chips en una línea, con «+N» para lo que no cabe (§13). Sin «×»: el campo ya es
+              un botón y no admite otro adentro; se quita desmarcándolo en la lista. */}
           {(valores: string[]) =>
             valores?.length ? (
-              (() => {
-                // Tantas etiquetas como quepan en el presupuesto de caracteres, al menos una (la larga se recorta).
-                const textos = valores.map((v) => String(etiquetas[v] ?? v))
-                let visibles = 1
-                let largo = textos[0].length
-                while (visibles < textos.length && largo + 2 + textos[visibles].length <= MAX_CARACTERES) {
-                  largo += 2 + textos[visibles].length
-                  visibles++
-                }
-                const resto = textos.length - visibles
-                return (
-                  // El «+ N» va aparte para que el recorte de la etiqueta no lo esconda.
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate">{textos.slice(0, visibles).join(", ")}</span>
-                    {resto > 0 ? (
-                      <span className="shrink-0 rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
-                        + {resto}
-                      </span>
-                    ) : null}
-                  </span>
-                )
-              })()
+              <ChipsSeleccion elementos={valores.map((v) => ({ id: v, label: String(etiquetas[v] ?? v) }))} />
             ) : (
               placeholder
             )

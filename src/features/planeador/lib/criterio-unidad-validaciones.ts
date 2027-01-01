@@ -1,5 +1,3 @@
-import { plainTextInvalidChars } from "@/lib/text-input"
-
 /**
  * Largo máximo del texto de un criterio de la unidad ("Agregar criterio").
  * La columna `TCRITERIO_UNIDAD.DESCRIPCION` es VARCHAR(4000) y el back no
@@ -8,21 +6,12 @@ import { plainTextInvalidChars } from "@/lib/text-input"
  */
 export const CRITERIO_UNIDAD_MAX = 500
 
-/**
- * Error del texto del criterio, o `undefined` si es válido. Misma regla de
- * caracteres que los textos de la unidad (`PLAIN_TEXT_PATTERN`). Ojo: el back
- * NO valida caracteres del criterio, así que este es el único filtro.
- */
+/** Error del texto del criterio, o `undefined` si es válido. §4 no restringe caracteres. */
 export function validarCriterioUnidad(nombre: string): string | undefined {
   const texto = (nombre ?? "").trim()
   if (!texto) return "El criterio es obligatorio"
   if (texto.length > CRITERIO_UNIDAD_MAX) {
     return `El criterio admite máximo ${CRITERIO_UNIDAD_MAX} caracteres (tiene ${texto.length})`
-  }
-  const invalidos = plainTextInvalidChars(texto)
-  if (invalidos.length > 0) {
-    const lista = invalidos.map((c) => (c.trim() ? `"${c}"` : "salto o tabulación")).join(" ")
-    return `El criterio solo admite letras (con tilde, diéresis o ñ), números, espacios, guiones y apóstrofos. Quita: ${lista}`
   }
   return undefined
 }
@@ -38,11 +27,6 @@ function validarLargo(valor: string, etiqueta: string, min: number, max: number)
   if (!texto) return `${etiqueta} es obligatorio`
   if (texto.length < min) return `${etiqueta} debe tener al menos ${min} caracteres (tiene ${texto.length})`
   if (texto.length > max) return `${etiqueta} admite máximo ${max} caracteres (tiene ${texto.length})`
-  const invalidos = plainTextInvalidChars(texto)
-  if (invalidos.length > 0) {
-    const lista = invalidos.map((c) => (c.trim() ? `"${c}"` : "salto o tabulación")).join(" ")
-    return `${etiqueta} solo admite letras (con tilde, diéresis o ñ), números, espacios, guiones y apóstrofos. Quita: ${lista}`
-  }
   return undefined
 }
 

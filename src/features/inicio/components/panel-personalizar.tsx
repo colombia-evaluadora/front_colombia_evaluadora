@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { EstadoVacio } from "@/components/estado-vacio"
 import { ErrorNoticeBanner } from "@/components/notice/error-notice-banner"
 import { useNotify } from "@/components/notice/notice-context"
 import { ACTIONS_BUTTON_HOVER_CLASS } from "@/components/table-row-actions"
@@ -12,13 +13,15 @@ import {
   DotsSixVerticalIcon,
   FloppyDiskIcon,
   LockIcon,
-  PlusIcon,
+  ControlPointIcon,
   XIcon,
 } from "@/components/ui/icons"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useArrastrarFilas } from "@/hooks/use-arrastrar-filas"
+import { SOMBRA_DESPLAZADO_CLASS, useSombraDesplazamiento } from "@/hooks/use-sombra-desplazamiento"
+import { cn } from "@/lib/utils"
 
 import { useGuardarPersonalizacion, useRestablecerPersonalizacion } from "@/features/inicio/api/mutations/personalizacion"
 import { usePersonalizacionQuery } from "@/features/inicio/api/query/use-personalizacion-query"
@@ -118,13 +121,14 @@ function ContenidoPersonalizar({ catalogo, onCerrar }: { catalogo: TarjetaPerson
     },
   })
   const ocupado = guardar.isPending || restablecer.isPending
+  const sombra = useSombraDesplazamiento()
   const moverEn = (lista: ListaPersonalizar) => (desde: number, hasta: number) => setEstado((e) => mover(e, lista, desde, hasta))
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Acciones arriba, bajo el título (prototipo H.1.ADM.1a): Restablecer y Cancelar/Cerrar secundarios, Guardar
           primario al final y deshabilitado hasta el primer cambio. */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-8 pb-3">
+      <div data-desplazado={sombra.desplazado} className={cn("flex flex-wrap items-center gap-2 border-b border-border bg-popover px-4 pb-3 sm:px-8", SOMBRA_DESPLAZADO_CLASS)}>
         <Button type="button" variant="outline" color="neutral" size="sm" disabled={ocupado} onClick={() => restablecer.mutate(undefined)}>
           <ArrowCounterClockwiseIcon data-icon="inline-start" />
           Restablecer
@@ -149,9 +153,9 @@ function ContenidoPersonalizar({ catalogo, onCerrar }: { catalogo: TarjetaPerson
           Guardar
         </Button>
       </div>
-      <ErrorNoticeBanner error={error} className="mx-8 mt-3" />
+      <ErrorNoticeBanner error={error} className="mx-4 mt-3 sm:mx-8" />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-8 py-4">
+      <div onScroll={sombra.onScroll} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 sm:px-8">
         <Seccion titulo="Requiere su atención">
           <ListaOrdenable
             items={estado.atencion}
@@ -167,15 +171,15 @@ function ContenidoPersonalizar({ catalogo, onCerrar }: { catalogo: TarjetaPerson
           />
         </Seccion>
 
-        <Seccion titulo="En mi Inicio">
+        <Seccion titulo="En mi inicio">
           {estado.enInicio.length === 0 ? (
-            <p className="py-2 text-sm text-muted-foreground">No tiene indicadores en su Inicio. Agréguelos desde Disponibles.</p>
+            <EstadoVacio className="py-4">No tiene indicadores en su inicio. Agréguelos desde Disponibles.</EstadoVacio>
           ) : (
             <ListaOrdenable
               items={estado.enInicio}
               onMover={moverEn("enInicio")}
               accion={(t) => (
-                <Button type="button" variant="ghost" color="neutral" size="sm" onClick={() => setEstado((e) => quitar(e, t.codigo))}>
+                <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setEstado((e) => quitar(e, t.codigo))}>
                   <XIcon data-icon="inline-start" />
                   Quitar
                 </Button>
@@ -186,7 +190,7 @@ function ContenidoPersonalizar({ catalogo, onCerrar }: { catalogo: TarjetaPerson
 
         <Seccion titulo="Disponibles">
           {estado.disponibles.length === 0 ? (
-            <p className="py-2 text-sm text-muted-foreground">Todas las tarjetas están en su Inicio.</p>
+            <EstadoVacio className="py-4">Todas las tarjetas están en su inicio.</EstadoVacio>
           ) : (
             <ul className="divide-y divide-border">
               {estado.disponibles.map((t) => (
@@ -202,14 +206,14 @@ function ContenidoPersonalizar({ catalogo, onCerrar }: { catalogo: TarjetaPerson
                         </TooltipTrigger>
                         <TooltipContent>Tarjeta nueva, sin activar</TooltipContent>
                       </Tooltip>
-                      <Button type="button" variant="ghost" color="neutral" size="sm" onClick={() => setEstado((e) => descartar(e, t.codigo))}>
+                      <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setEstado((e) => descartar(e, t.codigo))}>
                         <XIcon data-icon="inline-start" />
                         Descartar
                       </Button>
                     </>
                   )}
                   <Button type="button" variant="outline" color="neutral" size="sm" onClick={() => setEstado((e) => agregar(e, t.codigo))}>
-                    <PlusIcon data-icon="inline-start" />
+                    <ControlPointIcon data-icon="inline-start" />
                     Agregar
                   </Button>
                 </li>
@@ -230,22 +234,21 @@ export function PanelPersonalizar({ abierto, onAbiertoChange }: { abierto: boole
   const catalogo = usePersonalizacionQuery({ enabled: abierto })
   return (
     <Sheet open={abierto} onOpenChange={onAbiertoChange}>
-      {/* Sin X en la esquina: el panel ya tiene Cerrar/Cancelar (CLAUDE.md §13). */}
-      <SheetContent side="right" showCloseButton={false} className="w-full gap-0 data-[side=right]:sm:max-w-xl">
-        <SheetHeader>
+      <SheetContent side="right" className="w-full gap-0 data-[side=right]:max-sm:w-[90%] data-[side=right]:sm:max-w-xl">
+        <SheetHeader className="max-sm:px-4 max-sm:pt-4 max-sm:pr-12 max-sm:pb-4">
           <SheetTitle>Personalizar el inicio</SheetTitle>
           <SheetDescription>Elija qué indicadores ve en su inicio y en qué orden.</SheetDescription>
         </SheetHeader>
         {catalogo.isError ? (
           <ErrorNoticeBanner
             error={catalogo.error}
-            className="mx-8"
+            className="mx-4 sm:mx-8"
             action={{ label: "Reintentar", onClick: () => void catalogo.refetch() }}
           />
         ) : catalogo.data && !catalogo.isFetching ? (
           <ContenidoPersonalizar catalogo={catalogo.data} onCerrar={() => onAbiertoChange(false)} />
         ) : (
-          <div className="flex flex-col gap-2 px-8">
+          <div className="flex flex-col gap-2 px-4 sm:px-8">
             {[0, 1, 2, 3, 4].map((i) => (
               <Skeleton key={i} className="h-9" />
             ))}

@@ -200,7 +200,7 @@ export function useReingresarLote() {
 
 /* ───────────── Grupos destino con cupo ───────────── */
 
-export function useGruposDestinoQuery(params: { sedeId: string; jornada: string; grado: number | null; periodoId?: number | null }) {
+export function useGruposDestinoQuery(params: { sedeId: string; jornada: string; grado: number | null; periodoId?: number | null; matriculaId?: string }) {
   const enabled = Boolean(params.sedeId && params.jornada && params.grado != null)
   return useQuery({
     queryKey: [...matriculaKeys.loteAll, "grupos-destino", params],
@@ -215,6 +215,8 @@ export function useGruposDestinoQuery(params: { sedeId: string; jornada: string;
         JORNADA: String(jornadaId),
         GRADO: String(params.grado),
         ...(params.periodoId ? { FK_PERIODO: String(params.periodoId) } : {}),
+        // Regla 44: solo grupos de la misma modalidad y ciclo que la matrícula.
+        ...(params.matriculaId ? { FK_MATRICULA: params.matriculaId } : {}),
       })
       const rows = await evalCol.getRows<{ pk_grupo: number; codigo: string; ocupados: number; capacidad: number }>(
         `${BASE}/grupos-destino?${q}`,
@@ -235,17 +237,28 @@ export interface Emparejamiento {
   tipo: string
   /** Mismo plan de estudio: no hay nada que emparejar. */
   mismoPlan: boolean
-  periodos: { origen: string; enCurso: number | null; opciones: string[]; destino: string }[]
+  /** `destino` null: el destino tiene menos períodos y este queda solo en el historial. */
+  periodos: { origen: string; enCurso: number | null; opciones: string[]; destino: string | null }[]
   asignaturas: { origen: string | null; destino: string | null; opciones: string[]; estado: EstadoAsignatura }[]
   escalaDistinta: boolean
 }
 
-interface EmparejamientoRow {
+export interface EmparejamientoRow {
   tipo: string
   mismo_plan: boolean
-  periodos: { origen: string; en_curso: number | null; opciones: string[]; destino: string }[]
+  periodos: { origen: string; en_curso: number | null; opciones: string[]; destino: string | null }[]
   asignaturas: { origen: string | null; destino: string | null; opciones: string[]; estado: EstadoAsignatura }[]
   escala_distinta: boolean
+}
+
+export function toEmparejamiento(e: EmparejamientoRow): Emparejamiento {
+  return {
+    tipo: e.tipo,
+    mismoPlan: e.mismo_plan,
+    periodos: e.periodos.map((p) => ({ origen: p.origen, enCurso: p.en_curso, opciones: p.opciones, destino: p.destino })),
+    asignaturas: e.asignaturas,
+    escalaDistinta: e.escala_distinta,
+  }
 }
 
 export function useEmparejamientoQuery(matriculaIds: string[], grupoId: number | null, periodoId: number | null = null) {
@@ -257,14 +270,7 @@ export function useEmparejamientoQuery(matriculaIds: string[], grupoId: number |
         FK_TGRUPO: grupoId,
         FK_PERIODO: periodoId,
       })
-      const e = row.emparejamiento
-      return {
-        tipo: e.tipo,
-        mismoPlan: e.mismo_plan,
-        periodos: e.periodos.map((p) => ({ origen: p.origen, enCurso: p.en_curso, opciones: p.opciones, destino: p.destino })),
-        asignaturas: e.asignaturas,
-        escalaDistinta: e.escala_distinta,
-      }
+      return toEmparejamiento(row.emparejamiento)
     },
     enabled: grupoId != null,
     staleTime: 0,
@@ -277,10 +283,10 @@ export interface EmparejamientoElegido {
   asignaturas: Record<string, string>
 }
 
-const toEmparejamientoBody = (e: EmparejamientoElegido | null) =>
+export const toEmparejamientoBody = (e: EmparejamientoElegido | null) =>
   e
     ? {
-        PERIODOS: Object.entries(e.periodos).map(([ORIGEN, DESTINO]) => ({ ORIGEN, DESTINO })),
+        PERIODOS: Object.entries(e.periodos).map(([ORIGEN, DESTINO]) => ({ ORIGEN, DESTINO: DESTINO || null })),
         ASIGNATURAS: Object.entries(e.asignaturas).map(([ORIGEN, DESTINO]) => ({ ORIGEN, DESTINO })),
       }
     : null

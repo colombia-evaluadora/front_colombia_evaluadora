@@ -4,7 +4,8 @@ import { Input } from "@/components/ui/input"
 import { SeccionPlegable } from "@/features/gestion-estudiantil/commons/components/seccion-plegable"
 import { DatosSiuceFields } from "@/features/gestion-estudiantil/convivencia/components/datos-siuce-fields"
 import { SoportesUpload } from "@/features/gestion-estudiantil/commons/components/soportes-upload"
-import type { CasoFormState } from "@/features/gestion-estudiantil/convivencia/hooks/use-caso-form"
+import type { CasoDetalle } from "@/features/gestion-estudiantil/convivencia/api/types"
+import type { CasoFormState }from "@/features/gestion-estudiantil/convivencia/hooks/use-caso-form"
 import { MAX_NUMERO_SIUCE } from "@/features/gestion-estudiantil/convivencia/utils/caso-form"
 
 /** Bloque plegable «Datos para el SIUCE» con el soporte del caso. */
@@ -12,9 +13,11 @@ interface Props {
   form: Pick<CasoFormState, "v" | "set" | "errores" | "grave" | "siuceAbierto" | "setSiuceAbierto">
   /** Falso donde el endpoint no recibe el número (abrir un caso desde un plan). */
   conNumero?: boolean
+  /** El caso que se modifica. */
+  caso?: CasoDetalle
 }
 
-export function SeccionSiuce({ form, conNumero = true }: Props) {
+export function SeccionSiuce({ form, conNumero = true, caso }: Props) {
   const { v, set, errores, grave, siuceAbierto, setSiuceAbierto } = form
   return (
     <SeccionPlegable
@@ -31,6 +34,7 @@ export function SeccionSiuce({ form, conNumero = true }: Props) {
         onChange={(siuce) => set({ siuce })}
         required={grave}
         errores={errores}
+        guardado={caso}
       />
       {conNumero && (
         <Field orientation="vertical" variant="outlined" className="gap-2" data-invalid={Boolean(errores.numeroSiuce) || undefined}>

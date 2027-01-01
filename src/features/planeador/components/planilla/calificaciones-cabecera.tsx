@@ -25,6 +25,13 @@ import { useEnviarRecuperacionAprobacionMutation } from "@/features/planeador/ap
 import type { Actividad } from "@/features/planeador/api/types/actividad"
 import type { RegistroResumen } from "@/features/planeador/api/types/registro-resultados"
 import { esActividadFormativa } from "@/features/planeador/lib/actividad-formativa"
+import { useUnidadInstrumentoLabel } from "@/features/planeador/lib/unidad-instrumento-label"
+import {
+  articuloDefinidoRotulo,
+  demostrativoRotulo,
+  pluralizarRotulo,
+  terminacionRotulo,
+} from "@/features/academic-management/commons/utils/rotulos"
 import { DialogEnviarAprobacionRecuperacion } from "@/features/planeador/components/planilla/dialog-enviar-aprobacion-recuperacion"
 
 function formatoNota(valor: number): string {
@@ -71,24 +78,26 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
     ? `${resumen.sinRegistro} ${resumen.sinRegistro === 1 ? "estudiante sin registro" : "estudiantes sin registro"}`
     : null
   const periodo = resumen?.periodoNombre ?? "El periodo"
+  // Rótulos del referente (Reglas 13 y 15) y vocabulario del enfoque (Regla 104).
+  const rotulo = (actividad.rotuloEjecucion ?? "Actividad").toLowerCase()
+  const rotulos = pluralizarRotulo(rotulo)
+  const rotuloUnidad = useUnidadInstrumentoLabel(actividad.gradoId).toLowerCase()
 
   return (
     <div className="flex flex-col gap-3">
       {referenteInactivo && (
         <Aviso icono={<InfoIcon className="size-5 shrink-0" />}>
-          El Referente {actividad.referenteAviso?.referente} está inactivo. Puede terminar esta actividad, pero no crear
-          actividades nuevas con él.
+          {`El Referente ${actividad.referenteAviso?.referente} está inactivo. Puede terminar ${demostrativoRotulo(rotulo)} ${rotulo}, pero no crear ${rotulos} nuev${terminacionRotulo(rotulo)}s con él.`}
         </Aviso>
       )}
       {periodoCerrado && (
         <Aviso icono={<WarningCircleIcon className="size-5 shrink-0" />} orange>
-          {periodo} · No calificable: las correcciones necesitan la aprobación del Supervisor de sede.
+          {periodo} · {formativa ? "Cerrado" : "No calificable"}: las correcciones necesitan la aprobación del Supervisor de sede.
         </Aviso>
       )}
       {resumen?.esRecuperacion && resumen.requiereAprobacion && (
         <Aviso icono={<InfoIcon className="size-5 shrink-0" />}>
-          Esta recuperación necesita la aprobación del Supervisor de sede. Las notas no se aplican a la unidad temática
-          ni a la nota final hasta que se aprueben.
+          {`Esta recuperación necesita la aprobación del Supervisor de sede. Las notas no se aplican ${articuloDefinidoRotulo(rotuloUnidad) === "la" ? "a la" : "al"} ${rotuloUnidad} ni a la nota final hasta que se aprueben.`}
         </Aviso>
       )}
       {resumen && (
@@ -123,7 +132,7 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
                 Seguimiento de adaptaciones
               </Button>
             )}
-            {resumen.conResultado >= 1 && !formativa && (
+            {resumen.conResultado >= 1 && (
               <Button
                 variant="ghost"
                 color="destructive"
@@ -149,12 +158,13 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
                 Enviar a aprobación ({resumen.sinEnviar})
               </Button>
             )}
-            {formativa ? (
+            {formativa && (
               <span className="text-success flex items-center gap-1 text-sm">
                 <CheckIcon className="size-4" />
                 Guardado automático
               </span>
-            ) : resumen.completada ? (
+            )}
+            {resumen.completada ? (
               <Badge variant="soft" color="success">
                 <CheckCircleIcon data-icon="inline-start" />
                 Completada
@@ -186,7 +196,7 @@ export function CalificacionesCabecera({ actividad, resumen, periodoCerrado, onE
         open={enviando}
         enviando={enviar.isPending}
         cantidad={resumen?.sinEnviar ?? 0}
-        ejecucion={`Refuerzo: ${actividad.nombre}`}
+        ejecucion={actividad.nombre}
         onEnviar={() => enviar.mutate(actividad.id)}
         onCancelar={() => setEnviando(false)}
       />

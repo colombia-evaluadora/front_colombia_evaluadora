@@ -18,7 +18,6 @@ import {
   type ActividadDisponible,
 } from "@/features/planeador/api/query/use-unidad-actividades-disponibles-query"
 import { useLinkActividadUnidad } from "@/features/planeador/api/mutations/link-actividad-unidad"
-import { useUpdatePuntajeActividadUnidad } from "@/features/planeador/api/mutations/update-puntaje-actividad-unidad"
 import type { UnidadTematica } from "@/features/planeador/api/types/unidad-tematica"
 import type { ModoValorActividad } from "@/features/planeador/components/unidades/columns-actividades-unidad"
 import { formatDate } from "@/features/academic-management/commons/utils/fechas"
@@ -121,7 +120,6 @@ export function UnidadActividadesSinAsignar({ unidad, rotulo, modo, soloLectura 
   const [valores, setValores] = useState<Record<number, string>>({})
   const [pendienteId, setPendienteId] = useState<number | null>(null)
   const link = useLinkActividadUnidad()
-  const puntaje = useUpdatePuntajeActividadUnidad()
   const genero = terminacionRotulo(rotulo)
 
   const onValor = useCallback((id: number, valor: string) => setValores((v) => ({ ...v, [id]: valor })), [])
@@ -147,21 +145,18 @@ export function UnidadActividadesSinAsignar({ unidad, rotulo, modo, soloLectura 
           actividadId: actividad.id,
           ponderacion: modo === "peso" ? (valor ?? 0) : 0,
           omitirPonderacion: modo !== "peso",
+          notaMaxima: modo === "puntaje" && valor != null ? valor : undefined,
         },
         {
           onSuccess: (data) => {
             if (data?.status === "error") return fallar(new Error(data.message || "No se pudo vincular."))
-            if (modo === "puntaje" && valor != null) {
-              puntaje.mutate({ actividadId: actividad.id, puntaje: valor }, { onSuccess: terminar, onError: fallar })
-              return
-            }
             terminar()
           },
           onError: fallar,
         },
       )
     },
-    [genero, link, modo, notify, puntaje, rotulo, unidad.id],
+    [genero, link, modo, notify, rotulo, unidad.id],
   )
 
   const columns = useMemo<ColumnDef<ActividadDisponible>[]>(

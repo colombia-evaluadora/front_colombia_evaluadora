@@ -27,6 +27,16 @@ describe("toNavItemDtos", () => {
     expect(toNavItemDtos(legacy).map((i) => i.url)).toEqual(["/app/comunicaciones/chat", "/app/comunicaciones/procesos"])
   })
 
+  it("no dibuja los menús que solo existen en PIGSE", () => {
+    const items = toNavItemDtos([
+      menu({ id: 856, name: "Administración" }),
+      menu({ id: 921, name: "Parámetros de edad", path: "/app/administracion/parametros-edad", idParent: 856 }),
+      menu({ id: 940, name: "Supervisores territoriales", path: "/app/administracion/supervisores-territoriales", idParent: 856 }),
+      menu({ id: 941, name: "Administradores territoriales", path: "/app/administracion/administradores-territoriales", idParent: 856 }),
+    ])
+    expect(items[0].items?.map((i) => i.title)).toEqual(["Parámetros de edad"])
+  })
+
   it("un grupo con hijos hereda la ruta del primer hijo e ignora la suya", () => {
     const items = toNavItemDtos([
       menu({ id: 916, name: "Comunicaciones", path: "/app/comunicaciones/chat" }),

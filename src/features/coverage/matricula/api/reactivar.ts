@@ -3,6 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { evalCol } from "@/lib/eval-col-client"
 import { postMultipart } from "@/lib/files"
 import { invalidarMatriculas, matriculaKeys } from "@/features/coverage/matricula/api/query-keys"
+import {
+  toEmparejamiento,
+  toEmparejamientoBody,
+  type Emparejamiento,
+  type EmparejamientoElegido,
+  type EmparejamientoRow,
+} from "@/features/coverage/matricula/api/acciones-lote"
 
 // Reactivar (Sección 4.4, Regla 15): devuelve a Cursando un estado final puesto
 // por error. La previa dice si se puede y qué pasa con la matrícula nueva del
@@ -27,6 +34,8 @@ export interface PreviaReactivar {
     registrosPropios: boolean
     registros: { actividades: number; clases: number } | null
   } | null
+  /** Propuesta para «Homologar de vuelta»; null si no hay registros que emparejar. */
+  emparejamiento: Emparejamiento | null
 }
 
 interface PreviaRow {
@@ -41,6 +50,7 @@ interface PreviaRow {
     registros_propios: boolean
     registros: { actividades: number; clases: number } | null
   } | null
+  emparejamiento?: EmparejamientoRow | null
 }
 
 const toPrevia = (r: PreviaRow): PreviaReactivar => ({
@@ -57,6 +67,7 @@ const toPrevia = (r: PreviaRow): PreviaReactivar => ({
         registros: r.matricula_nueva.registros,
       }
     : null,
+  emparejamiento: r.emparejamiento ? toEmparejamiento(r.emparejamiento) : null,
 })
 
 export function usePreviaReactivarQuery(matriculaId: string) {
@@ -78,6 +89,8 @@ export interface ReactivarInput {
   soporte: File | null
   /** Solo si la matrícula nueva tiene registros propios. */
   decision: DecisionRegistros | null
+  /** El confirmado al homologar; sin él, el back usa su propuesta. */
+  emparejamiento?: EmparejamientoElegido | null
 }
 
 /** Busca `complementaria_sin_cupo` en la respuesta (jsonb del núcleo, envuelto o no en `rows`). */
@@ -93,7 +106,11 @@ function complementariaSinCupo(res: unknown): string | null {
 async function reactivarMatricula(input: ReactivarInput): Promise<{ complementariaSinCupo: string | null }> {
   const res = await postMultipart<unknown>(
     `/eval-col/cobertura-academica/matricula/${input.matriculaId}/reactivar`,
-    { MOTIVO: input.motivo.trim(), REGISTROS_NUEVA: input.decision },
+    {
+      MOTIVO: input.motivo.trim(),
+      REGISTROS_NUEVA: input.decision,
+      EMPAREJAMIENTO: input.emparejamiento ? JSON.stringify(toEmparejamientoBody(input.emparejamiento)) : null,
+    },
     { SOPORTE: input.soporte },
   )
   return { complementariaSinCupo: complementariaSinCupo(res) }

@@ -30,6 +30,8 @@ describe("generoRotulo", () => {
     ["Tema", "m"],
     ["Reto", "m"],
     ["", "f"],
+    ["DBA", "m"],
+    ["EVIDENCIA", "f"],
   ] as const)("%s → %s", (rotulo, genero) => {
     expect(generoRotulo(rotulo)).toBe(genero)
   })

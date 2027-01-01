@@ -61,7 +61,7 @@ export function SearchTablero(props: Props) {
           label="Sede"
           value={draft.sede}
           options={opciones.sedes}
-          onChange={(sede) => setDraft({ ...draft, sede, jornada: "", grupo: "" })}
+          onChange={(sede) => setDraft({ ...draft, sede, jornada: "", grupo: "", periodo: "" })}
         />
         <Combo
           id="prevencion-tablero-jornada"

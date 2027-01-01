@@ -7,13 +7,26 @@ interface Params {
   buscar: string | undefined
   estadosQuery: string | undefined
   instrumento: number | undefined
+  grupo?: number
+  asignatura?: number
+  unidad?: number
+  periodoEvaluacion?: number
   pageIndex: number
   pageSize: number
 }
 
 /** Listado de la pestaña Actividades/Experiencias: paginado en el servidor, sin acotar por día. */
-export function usePlaneadorActividadesTabla({ pares, buscar, estadosQuery, instrumento, pageIndex, pageSize }: Params) {
+export function usePlaneadorActividadesTabla({
+  pares,
+  buscar,
+  estadosQuery,
+  instrumento,
+  pageIndex,
+  pageSize,
+  ...filtros
+}: Params) {
   const consulta = useActividadesMiasQuery({
+    ...filtros,
     search: buscar,
     estados: estadosQuery,
     instrumento,

@@ -5,16 +5,14 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 
+import { FichaDatos } from "@/components/ficha-datos"
 import { DataTable, DataTableColumnHeader, DataTableViewOptions } from "@/components/data-table"
 import { TableScreen, TableScreenBody, TableScreenHeader } from "@/components/layout/table-screen"
-import { useNotify } from "@/components/notice/notice-context"
 import { Pagination } from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { CalendarDotsIcon, ChatCircleDotsIcon, EyeIcon, FileTextIcon, UsersIcon, XIcon } from "@/components/ui/icons"
-import { Textarea } from "@/components/ui/textarea"
+import { CalendarDotsIcon, EyeIcon, FileTextIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
@@ -27,14 +25,15 @@ import { coberturaInformesReportesRoute } from "@/router"
 
 import { ComboOpciones } from "@/features/gestion-estudiantil/commons/components/combo-opciones"
 import { camelizar } from "@/features/coverage/matricula-complementaria/api/convocatorias"
-import { useOrientar } from "@/features/coverage/inscripcion-reservas/api/mutations/territorial"
-import {
-  temaPorValor,
-  useContextoTerritorialQuery,
-  useTemasOrientacionQuery,
-} from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
+import { useContextoTerritorialQuery } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import { informesKeys } from "@/features/coverage/informes-reportes/api/informes"
-import { filtrosFuera, SITUACIONES_FUERA, type FueraMatricula, type FueraPorEstablecimiento } from "@/features/coverage/informes-reportes/api/fuera-matricula"
+import {
+  filtrosFuera,
+  SITUACIONES_FUERA,
+  useHistorialFueraQuery,
+  type FueraMatricula,
+  type FueraPorEstablecimiento,
+} from "@/features/coverage/informes-reportes/api/fuera-matricula"
 
 const COLOR: Record<string, "neutral" | "destructive" | "warning"> = {
   RETIRADO: "neutral",
@@ -106,7 +105,6 @@ function Accion({
 function columnas(
   territorial: boolean,
   onVer: (f: FueraMatricula) => void,
-  onOrientar: (f: FueraMatricula) => void,
 ): ColumnDef<FueraMatricula>[] {
   const c = (key: keyof FueraMatricula, label: string, cell?: (f: FueraMatricula) => ReactNode): ColumnDef<FueraMatricula> => ({
     id: key,
@@ -160,20 +158,6 @@ function columnas(
               to={`${paths.app.coberturaInscritos.getHref()}?tab=reservas`}
             >
               <CalendarDotsIcon />
-            </Accion>
-            <Accion
-              label="Ir a Redistribución"
-              motivo={!territorial ? "es de la entidad territorial" : !tiene(f, "SIN_CONTINUIDAD") ? "solo con Sin continuidad" : null}
-              to={`${paths.app.coberturaInscritos.getHref()}?tab=territorial&terr=redistribucion`}
-            >
-              <UsersIcon />
-            </Accion>
-            <Accion
-              label="Orientar al establecimiento"
-              motivo={territorial ? null : "solo la entidad territorial orienta"}
-              onClick={() => onOrientar(f)}
-            >
-              <ChatCircleDotsIcon />
             </Accion>
           </div>
         )
@@ -306,7 +290,6 @@ function FueraPorEstudiante({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInformesReportesRoute.useSearch()
   const { pageIndex, pageSize, goToPage, setPageSize, sorting, setSorting } = useTablePagination()
   const [ver, setVer] = useState<FueraMatricula | null>(null)
-  const [orientar, setOrientar] = useState<FueraMatricula | null>(null)
   const { data: territorial } = useContextoTerritorialQuery()
   const body = { ...filtrosFuera(search), PAGEINDEX: pageIndex, PAGESIZE: pageSize }
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -318,7 +301,7 @@ function FueraPorEstudiante({ encabezado }: { encabezado: ReactNode }) {
     placeholderData: keepPreviousData,
   })
   const { table } = useDataTable({
-    columns: columnas(Boolean(territorial), setVer, setOrientar),
+    columns: columnas(Boolean(territorial), setVer),
     data: data?.rows ?? [],
     pageCount: data?.pageCount ?? -1,
     getRowId: (f) => f.clave,
@@ -364,32 +347,45 @@ function FueraPorEstudiante({ encabezado }: { encabezado: ReactNode }) {
         ) : null}
       </TableScreenBody>
       {ver ? <DialogDetalle f={ver} onClose={() => setVer(null)} /> : null}
-      {orientar ? <DialogOrientar f={orientar} onClose={() => setOrientar(null)} /> : null}
     </TableScreen>
   )
 }
 
-/** Ver detalle (C.4.FUE.2): situación, fecha y motivo, sin datos sensibles ni de contacto. */
+/** Historial de la gestión (C.4.FUE.2), del más antiguo al más reciente. */
+function HistorialGestion({ clave }: { clave: string }) {
+  const { data: eventos = [], isPending, error } = useHistorialFueraQuery(clave)
+  if (isPending) return <SpinnerIcon className="animate-spin" />
+  if (error) return <p className="text-sm text-red">{getErrorMessage(error)}</p>
+  if (eventos.length === 0) return <p className="text-sm text-muted-foreground">Sin gestión registrada.</p>
+  return (
+    <ol className="flex flex-col gap-2 text-sm">
+      {eventos.map((e) => (
+        <li key={`${e.fecha}-${e.actor}-${e.texto}`}>
+          <p className="text-muted-foreground">
+            {fecha(e.fecha)} · {e.actor}
+          </p>
+          <p className="whitespace-pre-line [overflow-wrap:anywhere]">{e.texto}</p>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Ver detalle (C.4.FUE.2): situaciones e historial de la gestión, sin datos sensibles ni de contacto. */
 function DialogDetalle({ f, onClose }: { f: FueraMatricula; onClose: () => void }) {
-  const filas: [string, ReactNode][] = [
-    ["Estudiante", f.estudiante],
-    ["Grado", f.grado ?? "—"],
-    ["Origen", [f.origen, f.municipio].filter(Boolean).join(" · ") || "—"],
-  ]
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Fuera de matrícula › {f.estudiante}</DialogTitle>
         </DialogHeader>
-        <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
-          {filas.map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="text-muted-foreground">{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <FichaDatos
+          datos={[
+            { etiqueta: "Estudiante", valor: f.estudiante, ancho: true },
+            { etiqueta: "Grado", valor: [f.grado, f.situaciones[0]?.anio].filter(Boolean).join(" · ") || "—", ancho: true },
+            { etiqueta: "Origen", valor: [f.origen, f.municipio].filter(Boolean).join(" · ") || "—", ancho: true },
+          ]}
+        />
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">Situaciones</p>
           <ul className="flex flex-col gap-2 text-sm">
@@ -411,84 +407,14 @@ function DialogDetalle({ f, onClose }: { f: FueraMatricula; onClose: () => void 
             ))}
           </ul>
         </div>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">Historial de la gestión</p>
+          <HistorialGestion clave={f.clave} />
+        </div>
         <DialogFooter>
           <Button type="button" variant="fill" color="primary" onClick={onClose}>
             <XIcon data-icon="inline-start" />
             Cerrar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/** Orientar al establecimiento (C.4.FUE.3): tema Permanencia y un texto sugerido; solo la entidad territorial envía. */
-function DialogOrientar({ f, onClose }: { f: FueraMatricula; onClose: () => void }) {
-  const { notify } = useNotify()
-  const orientar = useOrientar()
-  const { data: temas = [] } = useTemasOrientacionQuery()
-  // Permanencia preseleccionado (de la Lista de Valores) hasta que la persona elija otro.
-  const [temaElegido, setTemaElegido] = useState(0)
-  const temaId = temaElegido || temaPorValor(temas, "PERMANENCIA")
-  const [texto, setTexto] = useState(
-    `Seguimiento de un estudiante ${f.situaciones.map((x) => etiqueta(x.situacion).toLowerCase()).join(" y ")} del grado ${f.grado ?? ""}: por favor contacte a la familia y registre la gestión de permanencia.`,
-  )
-  const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
-  const valido = temaId > 0 && texto.trim().length > 0 && texto.length <= 1000
-
-  function enviar() {
-    if (!f.establecimientoId) return
-    setErrorEnvio(null)
-    orientar.mutate(
-      { establecimientoId: f.establecimientoId, motivo: null, temaId, orientacion: texto.trim() },
-      {
-        onSuccess: () => {
-          notify("Orientación enviada al establecimiento.", { variant: "success" })
-          onClose()
-        },
-        onError: (e) => setErrorEnvio(getErrorMessage(e)),
-      },
-    )
-  }
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && !orientar.isPending && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Orientar al establecimiento</DialogTitle>
-        </DialogHeader>
-        <div className="flex flex-col gap-4">
-          <p className="text-sm">
-            Establecimiento: <b>{f.origen}</b>
-          </p>
-          <ComboOpciones
-            id="fue-tema"
-            label="Tema"
-            required
-            todos={false}
-            value={temaId ? String(temaId) : ""}
-            options={temas.map((t) => ({ value: String(t.value), label: t.label }))}
-            onChange={(v) => setTemaElegido(Number(v) || 0)}
-          />
-          <Field variant="outlined" className="gap-1.5">
-            <FieldLabel htmlFor="fue-orientacion">
-              Orientación<span data-required-mark="">*</span>
-            </FieldLabel>
-            <Textarea placeholder="Agregar" kind="texto-largo" id="fue-orientacion" maxLength={1000} value={texto} onChange={(e) => setTexto(e.target.value)} rows={5} />
-            <FieldDescription>
-              {texto.length} / 1000 · No incluya datos sensibles de estudiantes.
-            </FieldDescription>
-          </Field>
-          {errorEnvio ? <p className="text-sm text-red">{errorEnvio}</p> : null}
-        </div>
-        <DialogFooter className="items-center">
-          <span className="mr-auto text-xs text-muted-foreground">Los campos marcados con * son obligatorios</span>
-          <Button type="button" variant="outline" color="neutral" onClick={onClose} disabled={orientar.isPending}>
-            <XIcon data-icon="inline-start" />
-            Cancelar
-          </Button>
-          <Button type="button" variant="fill" color="primary" onClick={enviar} disabled={!valido || orientar.isPending}>
-            Enviar
           </Button>
         </DialogFooter>
       </DialogContent>

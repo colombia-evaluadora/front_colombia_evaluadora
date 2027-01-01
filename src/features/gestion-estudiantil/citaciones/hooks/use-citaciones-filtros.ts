@@ -9,11 +9,11 @@ import { abreviarPersona } from "@/features/gestion-estudiantil/commons/utils/fo
 import {
   CITACIONES_FILTROS_VACIOS,
   COMPROMISOS_FILTROS_VACIOS,
-  type CitacionRow,
   type CitacionesFiltros,
   type CompromisosFiltros,
 } from "@/features/gestion-estudiantil/citaciones/api/types"
 import { citacionesKeys } from "@/features/gestion-estudiantil/citaciones/api/query-keys"
+import { useAtiendenFiltroQuery } from "@/features/gestion-estudiantil/citaciones/api/query/use-atienden-query"
 
 /** Opciones de un catálogo cuyo filtro viaja por código (`ESTADO`), no por pk. */
 function porCodigo(opciones: ReturnType<typeof useCatalogo>): Opcion[] {
@@ -22,13 +22,6 @@ function porCodigo(opciones: ReturnType<typeof useCatalogo>): Opcion[] {
 
 const porPk = (opciones: ReturnType<typeof useCatalogo>): Opcion[] =>
   opciones.map((o) => ({ value: o.value, label: o.label }))
-
-/** Quién atiende: no hay endpoint de candidatos para el filtro, así que salen de lo que trae el listado. */
-export function atiendenDelListado(rows: CitacionRow[] | undefined): Opcion[] {
-  const unicos = new Map<number, string>()
-  for (const r of rows ?? []) unicos.set(r.fk_tfuncionario_atiende, abreviarPersona(r.atiende_nombre))
-  return [...unicos.entries()].map(([id, label]) => ({ value: String(id), label }))
-}
 
 /** Búsqueda, filtros aplicados y borrador del panel de Citaciones; la jornada depende de la sede (cascada). */
 export function useCitacionesFiltros(goToPage: (page: number) => void) {
@@ -39,6 +32,7 @@ export function useCitacionesFiltros(goToPage: (page: number) => void) {
   const cascada = useOpcionesGrupos(citacionesKeys.all, borrador.sede, "")
   const estados = useCatalogo("ESTADO_CITACION")
   const motivos = useCatalogo("MOTIVO_CITACION")
+  const atienden = useAtiendenFiltroQuery().data ?? []
 
   return {
     search,
@@ -65,6 +59,7 @@ export function useCitacionesFiltros(goToPage: (page: number) => void) {
       jornadas: cascada.jornadaOpciones,
       estados: porCodigo(estados),
       motivos: porPk(motivos),
+      atienden: atienden.map((f) => ({ value: String(f.fk_tfuncionario), label: abreviarPersona(f.nombre) })),
     },
   }
 }

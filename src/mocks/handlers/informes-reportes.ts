@@ -110,13 +110,32 @@ export const informesReportesHandlers = [
 
   http.post("*/api/eval-col/informes-reportes/fuera-matricula/query", async () => {
     await delay(150)
-    const base = { municipio: "Cartagena", matricula_id: null, reserva_id: null, inscripcion_id: null, liberada_por_retiro: false }
+    const base = { municipio: "Cartagena", matricula_id: null, reserva_id: null, inscripcion_id: null }
+    const sit = (situacion: string, fecha: string, motivo: string, liberadaPorRetiro = false) => ({
+      situaciones: [{ situacion, fecha, motivo, anio: 2027, liberadaPorRetiro }],
+      fecha,
+      motivo,
+    })
     return HttpResponse.json({
       rows: conTotal([
-        { ...base, clave: "M1", situacion: "RETIRADO", liberada_por_retiro: true, estudiante: "Ana Ruiz", grado: "Quinto", establecimiento_id: 1, origen: "IE Central", fecha: "2027-03-12", motivo: "Cambio de domicilio", matricula_id: 1 },
-        { ...base, clave: "R2", situacion: "SIN_CONTINUIDAD", estudiante: "Luis Pérez", grado: "Séptimo", establecimiento_id: 2, origen: "IE Sur", fecha: "2027-12-02", motivo: "Sin cupo en el grado siguiente", reserva_id: 2 },
-        { ...base, clave: "I3", situacion: "SIN_CUPO_PLATAFORMA", estudiante: "Sara Gil", grado: "Noveno", municipio: "Turbaco", establecimiento_id: 1, origen: "IE Central", fecha: "2027-12-05", motivo: "Ningún establecimiento con cupo", inscripcion_id: 3 },
+        { ...base, ...sit("RETIRADO", "2027-03-12", "Cambio de domicilio", true), clave: "E1", situacion: "Retirado (liberada por retiro)", estudiante: "Ana Ruiz", grado: "Quinto", establecimiento_id: 1, origen: "IE Central", matricula_id: 1 },
+        { ...base, ...sit("SIN_CONTINUIDAD", "2027-12-02", "Sin cupo en el grado siguiente"), clave: "E2", situacion: "Sin continuidad", estudiante: "Luis Pérez", grado: "Séptimo", establecimiento_id: 2, origen: "IE Sur", reserva_id: 2 },
+        { ...base, ...sit("SIN_CUPO_PLATAFORMA", "2027-12-05", "Ningún establecimiento con cupo"), clave: "E3", situacion: "Sin cupo en la plataforma", estudiante: "Sara Gil", grado: "Noveno", municipio: "Turbaco", establecimiento_id: 1, origen: "IE Central", inscripcion_id: 3 },
       ]),
+    })
+  }),
+
+  http.get("*/api/eval-col/informes-reportes/fuera-matricula/:estudiante/historial", async ({ params }) => {
+    await delay(100)
+    return HttpResponse.json({
+      rows:
+        params.estudiante === "1"
+          ? [
+              { fecha: "2027-03-12", actor: "IE Central", texto: "Retiró la matrícula: Cambio de domicilio." },
+              { fecha: "2027-03-12", actor: "Sistema", texto: "Liberó la reserva de cupo del período siguiente: Retiro del estudiante." },
+              { fecha: "2027-03-20", actor: "Supervisor territorial", texto: "Envió una orientación a IE Central: Permanencia." },
+            ]
+          : [],
     })
   }),
 
@@ -208,6 +227,10 @@ export const informesReportesHandlers = [
         { generado_id: 1, fecha: "2027-03-20T10:00:00", usuario: "C. Medina", periodo: "2026 · Anual · Ciclo 1", alcance: "IE Central" },
       ]),
     })
+  }),
+  http.get("*/api/eval-col/informes-reportes/c600/sedes/:periodo", async () => {
+    await delay(100)
+    return HttpResponse.json({ rows: [{ nombre: "IE Central" }, { nombre: "Sede 2" }] })
   }),
   http.post("*/api/eval-col/informes-reportes/c600/generar", async () => {
     await delay(300)

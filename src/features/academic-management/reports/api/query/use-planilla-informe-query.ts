@@ -46,6 +46,7 @@ interface FilaPlanillaRow {
   actividades: CeldaRow[] | null
   rotulo_unidad?: string | null
   rotulo_actividad?: string | null
+  nota_minima_aprobatoria?: number | null
 }
 
 function toCelda(row: CeldaRow): CeldaPlanilla {
@@ -85,6 +86,7 @@ function toFila(row: FilaPlanillaRow): FilaPlanilla {
     definitivaProyectada: row.definitiva_proyectada_homologada,
     rotuloUnidad: row.rotulo_unidad ?? null,
     rotuloActividad: row.rotulo_actividad ?? null,
+    notaMinimaAprobatoria: row.nota_minima_aprobatoria ?? null,
     actividades: (row.actividades ?? []).map(toCelda),
   }
 }
