@@ -98,7 +98,7 @@ export function MatriculaAcademicSection({
   }, [isPeriodoError, periodoError, notify])
   const periodoId = periodoElegido ? Number(periodoElegido) : periodoResuelto
   const etiquetaPeriodo = new Map(periodos.map((p) => [p.value, p.label]))
-  const anio = etiquetaPeriodo.get(periodoElegido)?.split(" · ")[0] ?? ""
+  const anio = etiquetaPeriodo.get(periodoElegido)?.split(" · ")[0] ?? (lectura ? (value.anio ?? "") : "")
   const { data: internado } = useMatriculaCatalogQuery("internado")
   // Estado de la matrícula: lista ESTADO_MATRICULA (solo lectura en el alta).
   const { data: estadosMatricula = [] } = useMatriculaStatusOptionsQuery()
@@ -169,7 +169,7 @@ export function MatriculaAcademicSection({
         required
         value={periodoElegido}
         options={periodos.map((p) => p.value)}
-        labelFor={(id) => etiquetaPeriodo.get(id) ?? sinNombre(id, !periodosCargados)}
+        labelFor={(id) => etiquetaPeriodo.get(id) ?? (lectura && value.periodoNombre ? value.periodoNombre : sinNombre(id, !periodosCargados))}
         disabledOptions={Object.fromEntries(
           periodos.filter((p) => p.vencido).map((p) => [p.value, "Fecha límite de matrícula vencida"]),
         )}

@@ -249,6 +249,9 @@ export interface MatriculaAcademicInfo {
   institucionExterna?: string
   /** Periodo Académico elegido (modalidad y ciclo); sin él se resuelve el vigente. */
   periodoId?: string
+  /** Año y nombre del período guardados: los muestra Ver detalle si el período no está entre los abiertos. */
+  anio?: string
+  periodoNombre?: string
   /** Lista INTERNADO (SIMAT): No, Semi interno o Residente. */
   internado?: string
   /** Autorización de tratamiento de datos del acudiente (Regla 81): opcional. */
