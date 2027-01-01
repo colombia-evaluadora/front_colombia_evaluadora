@@ -74,7 +74,7 @@ function ConfiguracionContent() {
   const aviso = puedeEditar ? null : (
     <Alert className="mx-(--screen-spacing) mt-4 w-auto">
       <InfoIcon aria-hidden="true" />
-      <AlertDescription>La configuración la define el Administrador territorial. Usted la ve en consulta.</AlertDescription>
+      <AlertDescription>La configuración la define la secretaría de educación desde PIGSE. Usted la ve en consulta.</AlertDescription>
     </Alert>
   )
 

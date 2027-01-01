@@ -201,7 +201,7 @@ export function IdentificationDataFormSection({ value, onChange, invalidFields =
                             ayuda={
                                 oferenteEditable
                                     ? "Con Sí, los Grupos del establecimiento muestran el campo Cupo contratado."
-                                    : "Solo lo editan el Superadministrador y el Supervisor territorial."
+                                    : "Solo lo edita el Administrador."
                             }
                         />
                     }
