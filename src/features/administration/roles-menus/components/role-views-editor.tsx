@@ -51,6 +51,7 @@ import type {
 } from "@/features/administration/roles-menus/api/types/role-menu"
 import {
   ACTION_LABELS,
+  conVistasDePigse,
   diffViews,
   getPermission,
   toggleAction,
@@ -58,6 +59,7 @@ import {
 } from "@/features/administration/roles-menus/api/types/role-views"
 import type {
   PermissionChange,
+  PigseView,
   RoleViews,
   ViewAction,
 } from "@/features/administration/roles-menus/api/types/role-views"
@@ -71,6 +73,8 @@ interface RoleViewsEditorProps {
   roleName: string
   tree: MenuTreeNode[]
   saved: RoleViews
+  /** Vistas de PIGSE que ya tiene el rol: no se muestran y se conservan al guardar. */
+  pigse: PigseView[]
   /** Acciones bloqueadas para el rol en cada vista (roles territoriales, S.3.VRO.3/4). */
   locks: Map<number, ViewLocks>
   /** Selector de rol: va en la misma fila que Cancelar y Guardar. */
@@ -85,6 +89,7 @@ export function RoleViewsEditor({
   roleName,
   tree,
   saved,
+  pigse,
   locks,
   roleSelect,
   onDirtyChange,
@@ -176,7 +181,7 @@ export function RoleViewsEditor({
     for (const id of withRequiredParents([...draft.keys()], tree)) {
       if (!views.has(id)) views.set(id, { acceso: true, guardar: false, eliminar: false })
     }
-    updateRoleMenus.mutate({ roleId, menus: toPayload(views) })
+    updateRoleMenus.mutate({ roleId, menus: toPayload(conVistasDePigse(views, pigse)) })
   }
 
   const { puedeEditar } = useMenuPermission("CONFIG_ROLES_MENUS")

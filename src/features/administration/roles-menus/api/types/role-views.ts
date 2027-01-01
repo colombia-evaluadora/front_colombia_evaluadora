@@ -108,3 +108,27 @@ export function toPayload(views: RoleViews) {
     eliminar: permission.eliminar,
   }))
 }
+
+/** Vista de PIGSE que ya tiene el rol, con su módulo. */
+export interface PigseView {
+  id: number
+  moduloId: number | null
+  permiso: ViewPermission
+}
+
+export function viewsDePigse(
+  asignadas: ({ id: number } & ViewPermission)[],
+  menusDePigse: { id: number; idParent: number | null }[],
+): PigseView[] {
+  return menusDePigse.flatMap(({ id, idParent }) => {
+    const vista = asignadas.find((asignada) => asignada.id === id && asignada.acceso)
+    if (!vista) return []
+    return [{ id, moduloId: idParent, permiso: { acceso: true, guardar: vista.guardar, eliminar: vista.eliminar } }]
+  })
+}
+
+/** El backend rechaza una vista sin su módulo: si el rol pierde el módulo, también pierde la de PIGSE. */
+export function conVistasDePigse(views: RoleViews, pigse: PigseView[]): RoleViews {
+  const conservadas = pigse.filter(({ moduloId }) => moduloId === null || getPermission(views, moduloId).acceso)
+  return new Map([...views, ...conservadas.map(({ id, permiso }) => [id, permiso] as const)])
+}

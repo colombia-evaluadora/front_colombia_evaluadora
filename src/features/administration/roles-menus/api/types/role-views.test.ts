@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import type { MenuTreeNode } from "@/features/administration/roles-menus/api/types/role-menu"
 import {
+  conVistasDePigse,
+  viewsDePigse,
   diffViews,
   getPermission,
   toggleAction,
@@ -62,5 +64,27 @@ describe("toPayload", () => {
       { id: 1, soloLectura: true, guardar: false, eliminar: false },
       { id: 2, soloLectura: false, guardar: false, eliminar: true },
     ])
+  })
+})
+
+describe("vistas de PIGSE", () => {
+  const asignadas = [
+    { id: 1, acceso: true, guardar: true, eliminar: true },
+    { id: 9, acceso: true, guardar: true, eliminar: false },
+    { id: 8, acceso: false, guardar: false, eliminar: false },
+  ]
+  const pigse = viewsDePigse(asignadas, [
+    { id: 9, idParent: 1 },
+    { id: 8, idParent: 1 },
+  ])
+  const modulo = { acceso: true, guardar: true, eliminar: true }
+
+  it("solo recoge las que el rol ya tiene", () => {
+    expect(pigse).toEqual([{ id: 9, moduloId: 1, permiso: { acceso: true, guardar: true, eliminar: false } }])
+  })
+
+  it("las conserva al guardar mientras el rol tenga el módulo", () => {
+    expect(conVistasDePigse(new Map([[1, modulo]]), pigse).get(9)).toEqual({ acceso: true, guardar: true, eliminar: false })
+    expect(conVistasDePigse(new Map(), pigse).has(9)).toBe(false)
   })
 })

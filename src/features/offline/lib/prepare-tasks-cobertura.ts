@@ -59,20 +59,7 @@ import {
   fetchReservasCupoCatalogos,
   reservasCupoKeys,
 } from "@/features/coverage/inscripcion-reservas/api/query/use-reservas-cupo-query"
-import {
-  fetchCalendariosCobertura,
-  fetchContextoTerritorial,
-  fetchCuposContratados,
-  fetchOrientaciones,
-  fetchProyeccion,
-  fetchProyeccionDetalle,
-  fetchRedistribucion,
-  fetchSeguimiento,
-  fetchSeguimientoDetalle,
-  fetchSolicitudesRetiro,
-  fetchUbicados,
-  territorialKeys,
-} from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
+import { fetchContextoTerritorial, territorialKeys } from "@/features/coverage/inscripcion-reservas/api/query/use-territorial-query"
 import { ESTADOS_OPCION_POR_DEFECTO } from "@/features/coverage/inscripcion-reservas/api/types/inscripcion"
 // Matrícula complementaria
 import { continuidadKeys, fetchContinuidad } from "@/features/coverage/matricula-complementaria/api/continuidad"
@@ -146,15 +133,9 @@ interface Pagina<R> {
   pageCount: number
 }
 
-/** Las listas de Entidad territorial llegan como `{ total, filas }`. */
-type Listado<R> = Pagina<R> | { total: number; filas: R[] }
-
-const leer = <R>(data: Listado<R>): Pagina<R> =>
-  "filas" in data ? { rows: data.filas, pageCount: Math.ceil(data.total / PAGE_SIZE) } : data
-
 interface PaginasInput<R> {
   key: (pageIndex: number) => QueryKey
-  fetch: (pageIndex: number) => Promise<Listado<R>>
+  fetch: (pageIndex: number) => Promise<Pagina<R>>
   detalle?: (row: R) => PrepareTask[]
   meta?: AppQueryMeta
   /** La primera página del listado principal no es opcional; las demás sí. */
@@ -168,7 +149,7 @@ function paginas<R>({ key, fetch, detalle, meta = grupoMeta(), optional }: Pagin
     seed(key(pageIndex), () => fetch(pageIndex), meta, {
       optional: optional || pageIndex > 0,
       then: (data) => {
-        const { rows, pageCount } = leer(data)
+        const { rows, pageCount } = data
         const filas = detalle ? rows.slice(0, Math.max(0, MAX_DETALLES - detalles)) : []
         detalles += filas.length
         return [
@@ -373,58 +354,6 @@ function inscripcionConfiguracionTasks(): PrepareTask[] {
   ]
 }
 
-/** Solo los roles territoriales reciben contexto (a los demás, `null`: no se pide nada más). */
-function territorialTasks(): PrepareTask[] {
-  // `q` vacío y no ausente: así lo arma `useBusquedaTerritorial`.
-  const params = (pageIndex: number) => ({ q: "", pageIndex, pageSize: PAGE_SIZE })
-  const contador = { pageIndex: 0, pageSize: 1 }
-  return [
-    seed(territorialKeys.contexto, fetchContextoTerritorial, proveedorMeta(), {
-      ...OPCIONAL,
-      then: (contexto) =>
-        contexto == null
-          ? []
-          : [
-              seed(territorialKeys.proyeccion, fetchProyeccion, grupoMeta(), {
-                ...OPCIONAL,
-                then: (filas) =>
-                  filas
-                    .slice(0, MAX_DETALLES)
-                    .map(({ id }) => seed(territorialKeys.proyeccionDetalle(id), () => fetchProyeccionDetalle(id), grupoMeta(), OPCIONAL)),
-              }),
-              seed(territorialKeys.calendarios, fetchCalendariosCobertura, grupoMeta(), OPCIONAL),
-              seed(territorialKeys.seguimiento, fetchSeguimiento, grupoMeta(), {
-                ...OPCIONAL,
-                then: (filas) =>
-                  filas
-                    .slice(0, MAX_DETALLES)
-                    .map(({ establecimientoId: ee }) =>
-                      seed(territorialKeys.seguimientoDetalle(ee), () => fetchSeguimientoDetalle(ee), grupoMeta(), OPCIONAL),
-                    ),
-              }),
-              // Número de la pestaña (`territorial-tab.tsx`).
-              seed(territorialKeys.redistribucionLista(contador), () => fetchRedistribucion(contador), grupoMeta(), OPCIONAL),
-              paginas({
-                key: (p) => territorialKeys.redistribucionLista(params(p)),
-                fetch: (p) => fetchRedistribucion(params(p)),
-                optional: true,
-                detalle: ({ id }) => [
-                  seed(territorialKeys.redistribucionLista({ id }), () => fetchRedistribucion({ id }), grupoMeta(), OPCIONAL),
-                ],
-              }),
-              paginas({
-                key: (p) => territorialKeys.cuposContratadosLista(params(p)),
-                fetch: (p) => fetchCuposContratados(params(p)),
-                optional: true,
-              }),
-              seed(territorialKeys.ubicados, fetchUbicados, grupoMeta(), OPCIONAL),
-              seed(territorialKeys.orientaciones, fetchOrientaciones, grupoMeta(), OPCIONAL),
-              seed(territorialKeys.solicitudesRetiro, fetchSolicitudesRetiro, grupoMeta(), OPCIONAL),
-            ],
-    }),
-  ]
-}
-
 // ---- Matrícula complementaria ---------------------------------------------------
 
 function complementariaTasks(): PrepareTask[] {
@@ -578,7 +507,7 @@ export function coberturaTasks(queryClient: QueryClient, _roles: readonly string
   const tasks: PrepareTask[] = []
   if (matricula || inscritos) tasks.push(...catalogosFichaTasks())
   if (matricula) tasks.push(...matriculaTasks())
-  if (inscritos) tasks.push(...reservasTasks(), ...inscripcionesTasks(), ...inscripcionConfiguracionTasks(), ...territorialTasks())
+  if (inscritos) tasks.push(...reservasTasks(), ...inscripcionesTasks(), ...inscripcionConfiguracionTasks(), seed(territorialKeys.contexto, fetchContextoTerritorial, proveedorMeta(), OPCIONAL))
   if (menuIncludes(queryClient, "/app/cobertura/matricula-complementaria")) tasks.push(...complementariaTasks())
   if (menuIncludes(queryClient, "/app/cobertura/promocion-nivelacion")) tasks.push(...promocionTasks())
   if (menuIncludes(queryClient, "/app/cobertura/actualizacion-datos")) tasks.push(...actualizacionDatosTasks())

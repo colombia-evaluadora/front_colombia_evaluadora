@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { ArrowUUpLeftIcon, CheckCircleIcon, CheckIcon, EyeIcon, FloppyDiskIcon, PencilIcon, SpinnerIcon, UsersIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
+import { CheckCircleIcon, CheckIcon, EyeIcon, FloppyDiskIcon, PencilIcon, SpinnerIcon, UsersIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -47,25 +47,19 @@ import {
   puedeGenerarCalidad,
 } from "@/features/coverage/informes-reportes/lib/calidad-cortes"
 
-type Accion = "JUSTIFICAR" | "MODIFICAR" | "DEVOLVER"
+type Accion = "JUSTIFICAR" | "MODIFICAR"
 const COLOR = { PENDIENTE: "warning", AJUSTADO: "success", JUSTIFICADO: "info" } as const
 const etiqueta = (e: string) => ESTADOS_HALLAZGO.find((x) => x.value === e)?.label ?? e
 
 
-/** Rol de quien mira: el establecimiento justifica; la entidad territorial devuelve (Sección 3.9). */
-type RolCalidad = "ESTABLECIMIENTO" | "SUPERVISOR" | "ADMINISTRADOR"
-
 function columnas(
-  rol: RolCalidad,
+  territorial: boolean,
   onVer: (h: Hallazgo) => void,
   onAccion: (h: Hallazgo, a: Accion) => void,
   onUnificar: (h: Hallazgo) => void,
 ): ColumnDef<Hallazgo>[] {
-  const territorial = rol !== "ESTABLECIMIENTO"
-  // Los duplicados entre circuitos los valora el Administrador territorial; el resto, el establecimiento.
-  const justifica = (h: Hallazgo) => (h.soloTerritorial ? rol === "ADMINISTRADOR" : !territorial)
-  const quienJustifica = (h: Hallazgo) =>
-    h.soloTerritorial ? "lo valora el Administrador territorial" : "justifica el establecimiento"
+  // Justifica el establecimiento; devolver y valorar los duplicados entre circuitos es de la entidad territorial, en PIGSE.
+  const justifica = (h: Hallazgo) => !territorial && !h.soloTerritorial
   const c = (key: keyof Hallazgo, label: string, cell?: (h: Hallazgo) => ReactNode): ColumnDef<Hallazgo> => ({
     id: key,
     accessorFn: (h) => h[key],
@@ -101,16 +95,13 @@ function columnas(
         const h = row.original
         const unificar = h.control !== "C1"
           ? "Solo en los hallazgos de matrícula duplicada."
-          : h.soloTerritorial
-            ? "Los duplicados entre circuitos los valora el Administrador territorial."
+          : !justifica(h)
+            ? "Lo hace el establecimiento."
             : h.estado === "AJUSTADO"
               ? "El hallazgo ya está ajustado."
-              : rol === "SUPERVISOR"
-                ? "El Supervisor territorial solo consulta."
-                : null
-        const justificar = h.estado !== "PENDIENTE" ? "Solo con el hallazgo Pendiente." : justifica(h) ? null : `${quienJustifica(h).replace(/^./, (l) => l.toUpperCase())}.`
-        const modificar = h.estado !== "JUSTIFICADO" ? "Solo con el hallazgo Justificado." : justifica(h) ? null : "Solo quien justificó."
-        const devolver = h.estado !== "JUSTIFICADO" ? "Solo con el hallazgo Justificado." : territorial ? null : "Solo los roles territoriales."
+              : null
+        const justificar = h.estado !== "PENDIENTE" ? "Solo con el hallazgo Pendiente." : justifica(h) ? null : "Lo hace el establecimiento."
+        const modificar = h.estado !== "JUSTIFICADO" ? "Solo con el hallazgo Justificado." : justifica(h) ? null : "Lo hace el establecimiento."
         const accion = (id: string, label: string, icon: ReactNode, onSelect: () => void, motivo: string | null = null): AccionFila => ({
           id,
           label,
@@ -127,7 +118,6 @@ function columnas(
               accion("unificar", "Unificar estudiantes", <UsersIcon />, () => onUnificar(h), unificar),
               accion("justificar", "Justificar", <CheckCircleIcon />, () => onAccion(h, "JUSTIFICAR"), justificar),
               accion("modificar", "Modificar justificación", <PencilIcon />, () => onAccion(h, "MODIFICAR"), modificar),
-              accion("devolver", "Devolver a pendiente", <ArrowUUpLeftIcon />, () => onAccion(h, "DEVOLVER"), devolver),
             ]}
           />
         )
@@ -161,10 +151,9 @@ export function CalidadInforme({ encabezado }: { encabezado: ReactNode }) {
   const [accion, setAccion] = useState<{ h: Hallazgo; a: Accion } | null>(null)
   const { data: territorial } = useContextoTerritorialQuery()
   const navigate = useNavigate()
-  const rol: RolCalidad = !territorial ? "ESTABLECIMIENTO" : /supervisor/i.test(territorial.rol) ? "SUPERVISOR" : "ADMINISTRADOR"
   const { table } = useDataTable({
     columns: columnas(
-      rol,
+      Boolean(territorial),
       setVer,
       (h, a) => setAccion({ h, a }),
       (h) => navigate({ to: paths.app.coberturaMatriculaDetalle.getHref(String(h.matriculaId)) }),
@@ -397,10 +386,9 @@ function DialogDetalle({ h, onClose }: { h: Hallazgo; onClose: () => void }) {
 const TITULOS: Record<Accion, { titulo: string; campo: string; boton: string; icono: ReactNode }> = {
   JUSTIFICAR: { titulo: "Justificar el hallazgo", campo: "Justificación", boton: "Justificar", icono: <CheckIcon data-icon="inline-start" /> },
   MODIFICAR: { titulo: "Modificar la justificación", campo: "Justificación", boton: "Guardar", icono: <FloppyDiskIcon data-icon="inline-start" /> },
-  DEVOLVER: { titulo: "Devolver a pendiente", campo: "Observación", boton: "Devolver", icono: <ArrowUUpLeftIcon data-icon="inline-start" /> },
 }
 
-/** Justificar (C.4.CAL.2), Modificar (C.4.CAL.2a) o Devolver a pendiente (C.4.CAL.3): texto de 10 a 500. */
+/** Justificar (C.4.CAL.2) o Modificar (C.4.CAL.2a): texto de 10 a 500. */
 function DialogEstado({ h, accion, onClose }: { h: Hallazgo; accion: Accion; onClose: () => void }) {
   const { notify } = useNotify()
   const cambiar = useCambiarEstadoHallazgo()
@@ -438,7 +426,7 @@ function DialogEstado({ h, accion, onClose }: { h: Hallazgo; accion: Accion; onC
               { id: h.hallazgoId, accion, texto: texto.trim() },
               {
                 onSuccess: () => {
-                  notify(accion === "DEVOLVER" ? "El hallazgo volvió a Pendiente." : "Se guardó la justificación.", { variant: "success" })
+                  notify("Se guardó la justificación.", { variant: "success" })
                   onClose()
                 },
                 onError: (e) => setErrorEnvio(getErrorMessage(e)),

@@ -69,7 +69,7 @@ describe("coberturaTasks: keys de las pantallas con sus valores por defecto", ()
     expect(tasks.filter((t) => t.queryKey[1] === "detail" && t.queryKey.length === 3)).toHaveLength(2000)
   })
 
-  it("inscripción y reservas, con la pestaña territorial solo si hay contexto", async () => {
+  it("inscripción y reservas, con el alcance territorial", async () => {
     const reservas = reservasCupoKeys.lista(4, { filters: {}, sorting: [], ...PAG })
     const inscripciones = inscripcionesKeys.lista("2", {
       filters: { grado: "Sexto", estados: ["PENDIENTE", "EN_LISTA_ESPERA"] },
@@ -80,17 +80,12 @@ describe("coberturaTasks: keys de las pantallas con sus valores por defecto", ()
       [reservas, pagina([{ id: "11" }])],
       [inscripcionesKeys.gruposAdmision, [{ id: "2", grados: ["Sexto"] }]],
       [inscripciones, pagina([{ inscripcionId: "33" }])],
-      [territorialKeys.contexto, null],
     ]
-    const sin = await sembradas("/app/cobertura/inscritos", cache)
-    expect(sin.get(reservas)?.optional).toBeFalsy()
-    expect(sin.get(reservaKeys.ficha("11"))).toBeDefined()
-    expect(sin.get(inscripcionesKeys.detalle("33"))).toBeDefined()
-    expect(sin.get(territorialKeys.proyeccion)).toBeUndefined()
-
-    const con = await sembradas("/app/cobertura/inscritos", [[territorialKeys.contexto, { rol: "x" }]])
-    expect(con.get(territorialKeys.redistribucionLista({ q: "", area: undefined, ...PAG }))).toBeDefined()
-    expect(con.get(territorialKeys.cuposContratadosLista({ q: "", establecimientoId: undefined, ...PAG }))).toBeDefined()
+    const tareas = await sembradas("/app/cobertura/inscritos", cache)
+    expect(tareas.get(reservas)?.optional).toBeFalsy()
+    expect(tareas.get(reservaKeys.ficha("11"))).toBeDefined()
+    expect(tareas.get(inscripcionesKeys.detalle("33"))).toBeDefined()
+    expect(tareas.get(territorialKeys.contexto)?.optional).toBe(true)
   })
 
   it("complementaria, promoción y actualización de datos", async () => {
