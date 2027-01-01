@@ -35,6 +35,8 @@ export type CalificarCeldaInput = {
   fecha: string
   /** Motivo de la corrección (10-500); obligatorio con el periodo no calificable. */
   motivo?: string
+  /** Estudiante y actividad, para reconocer el cambio en Cambios pendientes. */
+  etiqueta?: string
 } & (
   | { tipo: "RUBRICA"; niveles: { pkCriterio: number; pkNivel: number }[] }
   | { tipo: "LISTA_COTEJO"; itemsMarcados: number[] }
@@ -74,6 +76,23 @@ export function buildCalificacion(input: CalificarCeldaInput): unknown {
       return { criterios: input.criterios }
     case "OTRO_PORCENTAJE":
       return { porcentaje: input.porcentaje }
+  }
+}
+
+function resumenCalificacion(input: CalificarCeldaInput): string {
+  switch (input.tipo) {
+    case "RUBRICA":
+      return `Rúbrica con ${input.niveles.length} criterio(s) valorados`
+    case "LISTA_COTEJO":
+      return `Lista de cotejo con ${input.itemsMarcados.length} ítem(s) cumplidos`
+    case "ESCALA_CUALITATIVA":
+      return "Un nivel de la escala de valoración"
+    case "VALOR_NUMERICO":
+      return `Nota ${input.valorNumerico}`
+    case "ESCALA_CRITERIOS":
+      return `Escala con ${input.criterios.length} criterio(s) valorados`
+    case "OTRO_PORCENTAJE":
+      return `Nota ${input.porcentaje}`
   }
 }
 
@@ -141,9 +160,10 @@ registerOutboxHandler<CalificarPayload>({
   rebase: (p, conflict) => ({ ...p, baseVersion: conflict.serverVersion ?? null }),
   describe: (p) => ({
     titulo: "Calificación",
-    detalle: `Actividad ${p.actividadId ?? "—"}, fecha ${p.FECHA}`,
+    detalle: `${p.input.etiqueta ?? `Actividad ${p.actividadId ?? "—"}`}, fecha ${p.FECHA}`,
     ruta: "/app/planeador/planilla",
   }),
+  valor: (p) => resumenCalificacion(p.input),
 })
 
 type CalificarCeldaVars = CalificarCeldaInput & { baseVersion?: string | null }

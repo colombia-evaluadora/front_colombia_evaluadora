@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { CloudAlertIcon, CloudCheckIcon, CloudOffIcon, CloudSyncIcon } from "@/components/ui/icons"
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
 import { paths } from "@/config/paths"
+import { contarCambios } from "@/lib/offline/banner-message"
 import { isOutboxEnabled, syncNow } from "@/lib/offline/outbox/engine"
 import { useOutboxSummary } from "@/lib/offline/outbox/hooks"
 import { useConnectivity } from "@/lib/offline/use-connectivity"
@@ -28,9 +29,9 @@ export function HeaderSyncIndicator() {
       : summary.syncing
         ? `Sincronizando ${summary.total} cambios…`
         : offline
-          ? `Sin conexión. ${summary.total} cambios esperando.`
+          ? `Sin conexión. ${contarCambios(summary.total)} esperando.`
           : summary.total > 0
-            ? `${summary.total} cambios esperando.`
+            ? `${contarCambios(summary.total)} esperando.`
             : "Conectado. Todo sincronizado."
 
   return (

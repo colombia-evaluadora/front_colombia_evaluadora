@@ -40,6 +40,7 @@ interface CeldaNotaPopoverProps {
   pkTactividadEstudiante: number
   fecha: string
   estudianteNombre: string
+  actividadNombre?: string
   onGuardado?: () => void
   onCambio?: (pkTactividadEstudiante: number, cambio: CambioPendiente | null) => void
   cambioPendiente?: CambioPendiente
@@ -150,6 +151,7 @@ export function CeldaNotaPopover({
   pkTactividadEstudiante,
   fecha,
   estudianteNombre,
+  actividadNombre,
   onGuardado,
   onCambio,
   cambioPendiente,
@@ -218,7 +220,8 @@ export function CeldaNotaPopover({
     }
     // La versión solo viaja con la outbox habilitada (piloto): un cambio hecho
     // sin red no pisa en silencio una nota que otra persona cambió.
-    calificar.mutate({ ...input, actividadId, ...(isOutboxEnabled() && baseVersion ? { baseVersion } : {}) })
+    const etiqueta = [estudianteNombre, actividadNombre].filter(Boolean).join(" · ")
+    calificar.mutate({ ...input, actividadId, etiqueta, ...(isOutboxEnabled() && baseVersion ? { baseVersion } : {}) })
   }
 
   return (

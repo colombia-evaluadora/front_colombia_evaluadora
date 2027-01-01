@@ -135,7 +135,7 @@ function Planilla({
     const input = esCotejo
       ? ({ pkTactividadEstudiante: e.id, fecha, tipo: "LISTA_COTEJO", itemsMarcados: notas.map((n) => n.criterioId) } as const)
       : buildCalificarCeldaInput(instrumento, notas, e.id, fecha)
-    if (input) calificar.mutate({ ...input, actividadId: actividad.id, motivo })
+    if (input) calificar.mutate({ ...input, actividadId: actividad.id, motivo, etiqueta: `${e.nombres} ${e.apellidos} · ${actividad.nombre}` })
   }
 
   function cambiarNotas(e: CalificacionEstudiante, notas: NotaCriterio[]) {

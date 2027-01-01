@@ -74,19 +74,22 @@ export function getQueueBanner(q: QueueBannerInput): { high: QueueBanner | null;
   if (q.needsLogin && q.total > 0) {
     high = {
       tone: "red",
-      text: `Tu sesión expiró. Inicia sesión para enviar ${q.total} cambios pendientes. No se perderán.`,
+      text: `Su sesión expiró. Inicie sesión para enviar ${contarCambios(q.total)} ${q.total === 1 ? "pendiente. No se perderá" : "pendientes. No se perderán"}.`,
       action: { label: "Iniciar sesión", href: "/login?redirectTo=/app/pendientes" },
     }
   } else if (q.rejected + q.blocked > 0) {
+    const fallidos = q.rejected + q.blocked
     high = {
       tone: "red",
-      text: `${q.rejected + q.blocked} cambios no se pudieron guardar. Revísalos para no perder información.`,
+      text: fallidos === 1
+        ? "1 cambio no se pudo guardar. Revíselo para no perder información."
+        : `${fallidos} cambios no se pudieron guardar. Revíselos para no perder información.`,
       action: { label: "Revisar", href: "/app/pendientes?estado=error" },
     }
   } else if (q.conflict > 0) {
     high = {
       tone: "orange",
-      text: `${q.conflict} cambios chocan con modificaciones hechas por otra persona. Elige qué versión conservar.`,
+      text: `${contarCambios(q.conflict)} ${q.conflict === 1 ? "choca" : "chocan"} con lo que ya se guardó desde otro equipo. Elija qué versión conservar.`,
       action: { label: "Resolver", href: "/app/pendientes?estado=conflictos" },
     }
   }
@@ -105,3 +108,5 @@ export function getQueueBanner(q: QueueBannerInput): { high: QueueBanner | null;
 }
 
 export const SYNCED_MESSAGE = "Todos tus cambios están sincronizados."
+
+export const contarCambios = (n: number) => `${n} ${n === 1 ? "cambio" : "cambios"}`

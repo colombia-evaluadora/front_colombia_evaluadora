@@ -28,7 +28,7 @@ import type { OutboxOp } from "@/lib/offline/outbox/types"
 import { useConnectivity } from "@/lib/offline/use-connectivity"
 import { cn } from "@/lib/utils"
 
-import { ConflictDialog, legible } from "@/features/offline/components/conflict-dialog"
+import { ConflictDialog, valorDeOp } from "@/features/offline/components/conflict-dialog"
 import { PendingStatusBadge } from "@/features/offline/components/pending-badge"
 import { SagaList } from "@/features/offline/components/saga-list"
 import type { PendientesSearch } from "@/features/offline/schema"
@@ -210,7 +210,7 @@ export function PendientesPage() {
                       )}
                       {detalle === op.id && (
                         <div className="mt-1 text-xs">
-                          <p className="break-words">{legible(op.payload)}</p>
+                          <p className="break-words">{valorDeOp(op)}</p>
                           <details>
                             <summary>Detalles técnicos</summary>
                             <pre className="max-w-md overflow-auto">{JSON.stringify(op, null, 2)}</pre>

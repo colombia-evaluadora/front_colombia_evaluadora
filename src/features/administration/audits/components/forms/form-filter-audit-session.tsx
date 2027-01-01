@@ -68,7 +68,7 @@ export function FilterAuditSessionForm({
                 type="text"
                 size="sm"
                 autoComplete="off"
-                placeholder="Agregar"
+                placeholder="Buscar"
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}

@@ -155,7 +155,7 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
     entrantes: search.entrantes,
   }
 
-  const { data, isPending, isError, error, refetch } = useReservasCupoQuery({
+  const { data, isPending, isError, error, refetch, sinEstablecimiento } = useReservasCupoQuery({
     filters,
     sorting: pagination.sorting,
     pageIndex: pagination.pageIndex,
@@ -232,11 +232,13 @@ function ReservasCupoContent({ encabezado }: { encabezado: ReactNode }) {
   }
 
   const hasFilters = Object.values(filters).some((v) => v !== undefined && v !== "")
-  const emptyMessage = filters.entrantes
-    ? "No hay traslados por responder."
-    : hasFilters
-      ? "No hay reservas que coincidan con la búsqueda y los filtros aplicados."
-      : `Aún no hay reservas.${opera ? " Use Reservar cupos para crear las de los estudiantes antiguos." : ""}`
+  const emptyMessage = sinEstablecimiento
+    ? "No tiene sedes activas asignadas: pida que le asignen una para ver sus reservas."
+    : filters.entrantes
+      ? "No hay traslados por responder."
+      : hasFilters
+        ? "No hay reservas que coincidan con la búsqueda y los filtros aplicados."
+        : `Aún no hay reservas.${opera ? " Use Reservar cupos para crear las de los estudiantes antiguos." : ""}`
 
   return (
     <TableScreen>

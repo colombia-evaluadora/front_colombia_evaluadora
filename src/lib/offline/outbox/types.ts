@@ -128,6 +128,8 @@ export interface OutboxHandler<P = unknown> {
   /** Sube un archivo de la op; devuelve `pk_tarchivo`. */
   upload?: (file: File, background: boolean) => Promise<number>
   describe: (payload: P) => OutboxDescription
+  /** Lo que registró la persona, para compararlo con el servidor en un conflicto. */
+  valor?: (payload: P) => string
 }
 
 export interface OutboxSummary {

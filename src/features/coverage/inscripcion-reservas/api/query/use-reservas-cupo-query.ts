@@ -147,16 +147,27 @@ export async function fetchReservasCupo(
 }
 
 export function useReservasCupoQuery(params: ReservasCupoQueryRequest) {
-  const { data: ee } = useEstablecimientoReservasQuery()
+  const establecimiento = useEstablecimientoReservasQuery()
+  const ee = establecimiento.data
   // El filtro de ciclo necesita los períodos; sin ciclo no se espera a los catálogos.
   const catalogos = useReservasCupoCatalogosQuery()
   const listo = ee != null && (!params.filters.ciclo || catalogos.data != null)
-  return useQuery({
+  const lista = useQuery({
     queryKey: reservasCupoKeys.lista(ee ?? "none", params),
     queryFn: () => fetchReservasCupo(ee as number, params, catalogos.data?.periodos ?? []),
     enabled: listo,
     placeholderData: (previous) => previous,
   })
+  // Sin establecimiento la lista no se pide: se responde aquí para que la tabla no quede cargando.
+  const origen = establecimiento.isError ? establecimiento : lista
+  return {
+    data: lista.data,
+    isPending: establecimiento.isPending || (ee != null && lista.isPending && !establecimiento.isError),
+    isError: origen.isError,
+    error: origen.error,
+    refetch: origen.refetch,
+    sinEstablecimiento: establecimiento.isSuccess && ee == null,
+  }
 }
 
 // --- Catálogos ---------------------------------------------------------------

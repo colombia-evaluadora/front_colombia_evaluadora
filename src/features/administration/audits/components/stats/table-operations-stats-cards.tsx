@@ -38,19 +38,19 @@ export function TableOperationsStatsCards({
     {
       icon: PlusCircleIcon,
       value: data?.inserts,
-      label: "Insert",
+      label: "Creaciones",
       iconClassName: "bg-blue/10 text-blue",
     },
     {
       icon: PencilIcon,
       value: data?.updates,
-      label: "Update",
+      label: "Modificaciones",
       iconClassName: "bg-yellow/10 text-yellow",
     },
     {
       icon: TrashIcon,
       value: data?.deletes,
-      label: "Delete",
+      label: "Eliminaciones",
       iconClassName: "bg-red/10 text-red",
     },
   ]
