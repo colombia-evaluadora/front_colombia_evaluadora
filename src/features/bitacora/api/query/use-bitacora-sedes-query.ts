@@ -24,10 +24,10 @@ export interface BitacoraSede {
   jornadas: { id: number; nombre: string }[]
 }
 
-// Mismo endpoint que el selector de sedes, conservando `fk_establecimiento`.
+// Opciones propias de la Bitácora: el selector general de sedes exige el menú Sedes, que el Coordinador no tiene.
 export async function fetchSedes(): Promise<BitacoraSede[]> {
   const response = await api.get<RowsEnvelope<SedeRow> | SedeRow[]>(
-    apiPath("/establishments/campuses/options", "/establecimientos/sedes/opciones"),
+    apiPath("/establishments/campuses/options", "/bitacora/opciones/sedes"),
   )
   const rows = env.ENABLE_API_MOCKING ? ((response as RowsEnvelope<SedeRow>).rows ?? []) : unwrapRows(response)
   return rows.map((r) => ({

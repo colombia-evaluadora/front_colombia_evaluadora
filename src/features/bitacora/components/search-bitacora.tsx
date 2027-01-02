@@ -17,7 +17,6 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
 
 import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
-import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
 import { useBitacoraSedesQuery, type BitacoraSede } from "@/features/bitacora/api/query/use-bitacora-sedes-query"
@@ -76,17 +75,13 @@ function BuscadorRegistros({
   const sedes = toSedes(sedesAlcance)
   const sedesDraft = toSedes(sedesDraftAlcance)
   const catalogoJornadas = toOptions(useJornadasQuery().data)
-  const jornadasPorSede = useSedeJornadasActivasQuery(filters.sede ? Number(filters.sede) : null).data
-  const jornadasPorSedeDraft = useSedeJornadasActivasQuery(draft.sede ? Number(draft.sede) : null).data
   // Sin sede: el Superadministrador ve el catálogo; el resto, solo las jornadas de sus sedes.
-  const jornadasAlcance = jornadasDeSedes(sedesAlcance)
-  const jornadasAlcanceDraft = jornadasDeSedes(sedesDraftAlcance)
-  const jornadasDe = (sede: string, porSede: SedeJornada[] | undefined, alcance: SedeJornada[]) => {
-    if (sede) return toJornadas(porSede)
-    return esSuperAdmin ? catalogoJornadas : toJornadas(alcance)
+  const jornadasDe = (sede: string, alcance: BitacoraSede[]) => {
+    if (!sede && esSuperAdmin) return catalogoJornadas
+    return toJornadas(jornadasDeSedes(sede ? alcance.filter((s) => String(s.id) === sede) : alcance))
   }
-  const jornadas = jornadasDe(filters.sede, jornadasPorSede, jornadasAlcance)
-  const jornadasDraft = jornadasDe(draft.sede, jornadasPorSedeDraft, jornadasAlcanceDraft)
+  const jornadas = jornadasDe(filters.sede, sedesAlcance)
+  const jornadasDraft = jornadasDe(draft.sede, sedesDraftAlcance)
   const toEntidades = (rows: { codigo: string; nombre: string }[] = []) =>
     rows.map((e) => ({ value: e.codigo, label: e.nombre }))
   const entidadOptions = toEntidades(useBitacoraEntidadesQuery(filters.modulo).data)
