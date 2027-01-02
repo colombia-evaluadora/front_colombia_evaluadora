@@ -43,6 +43,7 @@ export function BuscarEspacio({ espacioId, onIr }: { espacioId: number; onIr: (h
             className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
+            variant="outlined"
             className="pl-8"
             aria-label="Buscar texto o archivo"
             placeholder="Buscar en el espacio"
@@ -54,14 +55,15 @@ export function BuscarEspacio({ espacioId, onIr }: { espacioId: number; onIr: (h
           <div className="absolute top-full right-0 z-20 mt-1 w-[min(32rem,calc(100vw-2rem))] space-y-2 rounded-md border bg-popover p-3 text-sm shadow-md">
             <div className="flex flex-wrap items-end gap-2">
               <Input
+                variant="outlined"
                 className="min-w-32 flex-1"
                 aria-label="Autor"
                 placeholder="Autor"
                 value={form.autor}
                 onChange={(e) => set("autor", e.target.value)}
               />
-              <Input placeholder="Agregar" className="w-36" type="date" aria-label="Desde" value={form.desde} onChange={(e) => set("desde", e.target.value)} />
-              <Input placeholder="Agregar" className="w-36" type="date" aria-label="Hasta" value={form.hasta} onChange={(e) => set("hasta", e.target.value)} />
+              <Input variant="outlined" placeholder="Agregar" className="w-36" type="date" aria-label="Desde" value={form.desde} onChange={(e) => set("desde", e.target.value)} />
+              <Input variant="outlined" placeholder="Agregar" className="w-36" type="date" aria-label="Hasta" value={form.hasta} onChange={(e) => set("hasta", e.target.value)} />
               <Button type="submit" size="sm" variant="outline" color="neutral" disabled={!hayFiltro}>
                 Filtrar
               </Button>

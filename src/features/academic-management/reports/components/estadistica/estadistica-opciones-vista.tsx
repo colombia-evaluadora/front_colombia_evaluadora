@@ -79,6 +79,7 @@ export function EstadisticaOpcionesVista({ opciones, search, onCambio }: Props) 
           <span className="flex items-center gap-2">
             <label htmlFor="estadistica-niveles">Niveles de detalle</label>
             <SelectOpciones
+              variant="outlined"
               id="estadistica-niveles"
               size="sm"
               className="w-20"

@@ -1,6 +1,6 @@
 import { useState } from "react"
-import { toast } from "sonner"
 
+import { avisar } from "@/lib/avisar"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -67,14 +67,14 @@ export function AmpliarInscripcionDialog({
       { id: objetivo.inscripcionId, grado: objetivo.grado, opcion },
       {
         onSuccess: () => {
-          toast.success(
+          avisar(
             `Se amplió la inscripción de ${objetivo.aspirante} con ${opcion.establecimiento} · ${opcion.sede}.`,
           )
           setOpcion(vacia)
           setIntentado(false)
           onOpenChange(false)
         },
-        onError: (e) => toast.error(getErrorMessage(e)),
+        onError: (e) => avisar(getErrorMessage(e), { variant: "error" }),
       },
     )
   }
@@ -168,13 +168,13 @@ export function ElegirOpcionDialog({
     if (!opcion) return
     elegir.mutate(opcion.id, {
       onSuccess: () => {
-        toast.success(
+        avisar(
           `${objetivo?.aspirante} se queda con ${opcion.establecimiento} · ${opcion.sede} · ${opcion.jornada}.`,
         )
         setElegida("")
         onOpenChange(false)
       },
-      onError: (e) => toast.error(getErrorMessage(e)),
+      onError: (e) => avisar(getErrorMessage(e), { variant: "error" }),
     })
   }
 

@@ -148,6 +148,7 @@ export function DialogoSubsanacion({
                         <TableCell className="align-top whitespace-normal">{r}</TableCell>
                         <TableCell className="align-top">
                           <Input
+                            variant="outlined"
                             id={`subsanar-${i}`}
                             aria-label={`Qué debe corregir: ${r}`}
                             maxLength={OBS_MAX}

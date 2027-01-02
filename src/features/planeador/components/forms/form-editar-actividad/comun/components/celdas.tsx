@@ -1,6 +1,7 @@
 import { useState } from "react"
 
 import { Input } from "@/components/ui/input"
+import { TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Textarea } from "@/features/planeador/components/forms/textarea-planeador"
 
 /** Error en rojo bajo la celda; solo se pinta tras tocar el campo o intentar guardar. */
@@ -49,6 +50,7 @@ export function CeldaTexto({
     <div>
       {multilinea ? (
         <Textarea
+          className={TEXTAREA_OUTLINED}
           aria-label={etiqueta}
           rows={2}
           maxLength={maxLength}
@@ -61,6 +63,7 @@ export function CeldaTexto({
         />
       ) : (
         <Input
+          variant="outlined"
           aria-label={etiqueta}
           maxLength={maxLength}
           placeholder={placeholder}
@@ -110,7 +113,7 @@ export function CeldaPuntaje({
   const invalida = (toco || mostrarErrores) && mensaje != null
   return (
     <div>
-      <Input placeholder="Agregar"
+      <Input variant="outlined" placeholder="Agregar"
         aria-label={etiqueta}
         type="number"
         min={0}

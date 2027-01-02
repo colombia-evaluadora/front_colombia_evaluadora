@@ -3,6 +3,7 @@ import { Link, Outlet } from "@tanstack/react-router"
 
 import logo from "@/assets/logo.svg"
 import { ModeToggle } from "@/components/mode-toggle"
+import { NoticeOutlet } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { ListIcon, SignInIcon, XIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
@@ -26,6 +27,9 @@ export function PublicLayout() {
     <div className="bg-background flex min-h-svh flex-col">
       <PublicHeader />
       <main className="flex flex-1 flex-col">
+        <div className="bg-background sticky top-16 z-30 mx-auto w-full max-w-7xl px-4 sm:px-8 has-[>*:not(:empty)]:py-3 print:hidden">
+          <NoticeOutlet />
+        </div>
         <Outlet />
       </main>
       <PublicFooter />

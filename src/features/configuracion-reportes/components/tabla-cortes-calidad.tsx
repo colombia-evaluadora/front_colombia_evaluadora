@@ -44,6 +44,7 @@ export function TablaCortesCalidad({
           <TableRow key={i}>
             <TableCell>
               <Input
+                variant="outlined"
                 aria-label={`Nombre del corte ${i + 1}`}
                 maxLength={LIMITES_CALIDAD.corteNombreMax}
                 disabled={soloLectura}
@@ -53,6 +54,7 @@ export function TablaCortesCalidad({
             </TableCell>
             <TableCell>
               <SelectOpciones
+                variant="outlined"
                 aria-label={`Mes del corte ${i + 1}`}
                 size="sm"
                 disabled={soloLectura}
@@ -63,6 +65,7 @@ export function TablaCortesCalidad({
             </TableCell>
             <TableCell>
               <Input
+                variant="outlined"
                 aria-label={`Día del corte ${i + 1}`}
                 inputMode="numeric"
                 className="w-20"

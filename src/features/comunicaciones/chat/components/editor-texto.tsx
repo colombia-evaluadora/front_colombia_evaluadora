@@ -398,6 +398,7 @@ function PopoverUrl({
           className="flex gap-2"
         >
           <Input
+            variant="outlined"
             autoFocus
             value={url}
             onChange={(e) => setUrl(e.target.value)}

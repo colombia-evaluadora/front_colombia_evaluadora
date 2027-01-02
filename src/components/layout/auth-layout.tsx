@@ -4,6 +4,7 @@ import loginBg from "@/assets/login.png"
 import logo from "@/assets/logo.svg"
 import { PublicFooter, PublicHeader } from "@/components/public/public-layout"
 import { PublicBreadcrumb } from "@/components/public/public-page"
+import { NoticeOutlet } from "@/components/notice/notice-context"
 import { Card } from "@/components/ui/card"
 import { paths } from "@/config/paths"
 
@@ -43,6 +44,8 @@ export function AuthLayout() {
               className="h-15 w-auto sm:h-20"
             />
           </Link>
+
+          <NoticeOutlet className="w-full max-w-lg" />
 
           <Card className="w-full max-w-lg gap-4">
             <Outlet />

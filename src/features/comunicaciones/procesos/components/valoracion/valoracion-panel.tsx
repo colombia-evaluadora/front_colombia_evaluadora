@@ -209,6 +209,7 @@ function CeldaPuntaje({ id, criterio, candidato, valor, disabled, invalido, onCh
 }) {
   return (
     <Input
+      variant="outlined"
       id={id}
       aria-label={`${criterio.nombre} de ${candidato} (0 a ${criterio.puntajeMaximo ?? "—"})`}
       inputMode="numeric"

@@ -5,7 +5,7 @@ import { useNotify } from "@/components/notice/notice-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PaperPlaneTiltIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { usePublicarCuestionarioMutation } from "@/features/planeador/api/mutations/use-cuestionario-mutaciones"
 import type { RevisionCuestionario } from "@/features/planeador/api/types/cuestionario"
@@ -85,7 +85,7 @@ export function DialogPublicarCuestionario({ actividadId, filas, periodoCerrado,
           {pideMotivo && (
             <label className="flex flex-col gap-1 text-sm">
               <span>Motivo de la corrección (10 a 500 caracteres)</span>
-              <Textarea value={motivo} maxLength={500} onChange={(e) => setMotivo(e.target.value)} />
+              <Textarea className={TEXTAREA_OUTLINED} value={motivo} maxLength={500} onChange={(e) => setMotivo(e.target.value)} />
             </label>
           )}
           <ErrorNoticeBanner error={publicar.error} />

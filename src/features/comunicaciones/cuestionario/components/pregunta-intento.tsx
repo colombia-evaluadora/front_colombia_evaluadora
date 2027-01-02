@@ -1,6 +1,6 @@
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { CheckIcon } from "@/components/ui/icons"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import type { PreguntaIntento, RespuestaIntento } from "@/features/comunicaciones/cuestionario/api/types"
 import { RespuestaArchivos } from "@/features/comunicaciones/cuestionario/components/respuesta-archivos"
@@ -80,7 +80,7 @@ export function PreguntaIntentoCampo({
         <div className="space-y-1">
           <Textarea
             aria-label="Su respuesta"
-            className="min-h-40"
+            className={cn(TEXTAREA_OUTLINED, "min-h-40")}
             value={texto}
             maxLength={MAX_TEXTO}
             disabled={soloLectura}

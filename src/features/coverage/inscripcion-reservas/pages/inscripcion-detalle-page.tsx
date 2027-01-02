@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { format, parseISO } from "date-fns"
-import { toast } from "sonner"
 
+import { avisar } from "@/lib/avisar"
 import {
   TableScreen,
   TableScreenBody,
@@ -60,7 +60,7 @@ import { AvisoAutorizacionPendiente } from "@/features/autorizacion-datos/compon
 import { Marca } from "@/features/coverage/inscripcion-reservas/components/table/columns-inscripciones"
 import { useOperaInscripcion } from "@/features/coverage/inscripcion-reservas/hooks/use-opera-inscripcion"
 
-const proximamente = (accion: string) => toast.info(`${accion}: próximamente.`)
+const proximamente = (accion: string) => avisar(`${accion}: próximamente.`, { variant: "info" })
 
 const SECCIONES = ["opciones", "datos", "personas", "soportes"]
 const VOLVER = { to: paths.app.coberturaInscritos.getHref(), search: { tab: "inscripciones" as const } }

@@ -86,6 +86,7 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
           style={{ backgroundColor: isHex(hexText) ? withHash(hexText) : "transparent" }}
         />
         <Input
+          variant="outlined"
           value={hexText}
           onChange={(e) => onHexChange(e.target.value)}
           spellCheck={false}

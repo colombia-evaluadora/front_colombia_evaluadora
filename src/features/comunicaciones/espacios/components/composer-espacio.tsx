@@ -2,7 +2,7 @@ import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { PaperclipIcon, XIcon } from "@/components/ui/icons"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { useNotify } from "@/components/notice/notice-context"
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import {
@@ -100,6 +100,7 @@ export function ComposerEspacio({
           </ul>
         )}
         <Textarea
+          className={TEXTAREA_OUTLINED}
           ref={area}
           aria-label={etiqueta}
           placeholder={etiqueta}

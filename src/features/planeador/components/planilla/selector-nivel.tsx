@@ -23,7 +23,7 @@ export function SelectorNivel({ niveles, nivelId, disabled, onSelect }: Selector
         if (nivel) onSelect(nivel)
       }}
     >
-      <SelectTrigger className="min-w-32" aria-label="Nivel">
+      <SelectTrigger variant="outlined" className="min-w-32" aria-label="Nivel">
         <SelectValue placeholder="Elegir" />
       </SelectTrigger>
       <SelectContent>

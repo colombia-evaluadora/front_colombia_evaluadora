@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EyeIcon, InfoIcon, XIcon } from "@/components/ui/icons"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import type { CuestionarioBorrador, CuestionarioBorradorPregunta } from "@/features/planeador/api/types/cuestionario"
 import { formatoPuntaje } from "@/features/planeador/lib/instrumento-faltantes"
 import { formatoFechaHora, TIPO_PREGUNTA, totalPuntaje } from "@/features/planeador/lib/cuestionario-validaciones"
@@ -37,7 +37,7 @@ function RespuestaPregunta({ pregunta }: { pregunta: CuestionarioBorradorPregunt
   if (pregunta.tipo === TIPO_PREGUNTA.archivo) {
     return <p className="text-muted-foreground text-sm">El estudiante adjunta hasta 3 archivos de 10 MB.</p>
   }
-  return <Textarea disabled rows={3} aria-label="Respuesta" placeholder="Respuesta del estudiante" />
+  return <Textarea className={TEXTAREA_OUTLINED} disabled rows={3} aria-label="Respuesta" placeholder="Respuesta del estudiante" />
 }
 
 interface DialogVistaPreviaCuestionarioProps {

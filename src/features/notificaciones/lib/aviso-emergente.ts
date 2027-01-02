@@ -1,3 +1,4 @@
+import { DE_ESTA_APP } from "@/features/notificaciones/api/endpoints"
 import { safeDeepLink } from "@/features/notificaciones/lib/deep-link"
 
 /** Duración del aviso emergente (informe de Comunicaciones §7.1: 5 segundos). */
@@ -8,6 +9,12 @@ export interface AvisoEmergente {
   titulo: string
   cuerpo: string | undefined
   href: string
+}
+
+/** Quien tiene cuenta en varias aplicaciones recibe el evento en todas: `apps` dice en cuáles se ve. */
+export function esDeEstaApp(evento: unknown): boolean {
+  const apps = (evento as { apps?: unknown } | null)?.apps
+  return !Array.isArray(apps) || apps.includes(DE_ESTA_APP.app)
 }
 
 /** `?canal=` de un enlace del chat (`/app/comunicaciones/chat?canal=12&mensaje=3`). */

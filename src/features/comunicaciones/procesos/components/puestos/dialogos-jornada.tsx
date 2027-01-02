@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldLabel } from "@/components/ui/field"
 import { WarningIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { CharacterCounter } from "@/components/ui/character-counter"
 import { useRegistrarIncidencia, useRetirarEquipo } from "@/features/comunicaciones/procesos/api/puesto-jornada"
 import type { EquipoPuesto, TipoIncidencia } from "@/features/comunicaciones/procesos/api/puesto-jornada"
@@ -119,6 +119,7 @@ export function DialogoIncidencia({
               Descripción <span className="text-red">*</span>
             </FieldLabel>
             <Textarea
+              className={TEXTAREA_OUTLINED}
               id="incidencia-texto"
               maxLength={MAX_TEXTO}
               aria-invalid={intentado && falta}

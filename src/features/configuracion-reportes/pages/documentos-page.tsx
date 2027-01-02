@@ -79,6 +79,7 @@ function DocumentosContent() {
   const selector =
     soloLectura && establecimientos.data?.length ? (
       <SelectOpciones
+        variant="outlined"
         id="documentos-establecimiento"
         aria-label="Establecimiento"
         className="w-64"

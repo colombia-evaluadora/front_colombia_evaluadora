@@ -96,6 +96,7 @@ function ContenidoEquivalencias({
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Input
+                        variant="outlined"
                         aria-label={`Código externo de ${e.nombre}`}
                         className="w-40"
                         maxLength={LIMITES_REPORTE.codigoExternoMax}

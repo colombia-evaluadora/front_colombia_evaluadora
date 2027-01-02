@@ -111,6 +111,7 @@ export function TablaColumnasReporte({
       cell: ({ row }) =>
         enEdicion(row.original) && editando ? (
           <Input
+            variant="outlined"
             aria-label="Orden"
             inputMode="numeric"
             className="w-16"
@@ -129,6 +130,7 @@ export function TablaColumnasReporte({
       cell: ({ row }) =>
         enEdicion(row.original) && editando ? (
           <Input
+            variant="outlined"
             aria-label="Encabezado"
             maxLength={LIMITES_REPORTE.encabezadoMax}
             value={editando.valores.encabezado}
@@ -146,6 +148,7 @@ export function TablaColumnasReporte({
       cell: ({ row }) =>
         enEdicion(row.original) && editando ? (
           <SelectOpciones
+            variant="outlined"
             aria-label="Dato de la plataforma"
             size="sm"
             opciones={opcionesDato}
@@ -164,6 +167,7 @@ export function TablaColumnasReporte({
       cell: ({ row }) =>
         enEdicion(row.original) && editando ? (
           <Input
+            variant="outlined"
             aria-label="Formato"
             maxLength={LIMITES_REPORTE.formatoColumnaMax}
             value={editando.valores.formato}

@@ -245,7 +245,7 @@ export function EstudiantesActividadSelector({
         <div className="flex items-center gap-2">
           {conGrupos && (
             <Select value={grupoFiltro} onValueChange={(v) => v && setGrupoFiltro(v)} disabled={disabled}>
-              <SelectTrigger className="h-8 w-auto min-w-36" aria-label="Filtrar por grupo">
+              <SelectTrigger variant="outlined" className="h-8 w-auto min-w-36" aria-label="Filtrar por grupo">
                 <SelectValue>
                   {(v) => (v === "__todos__" ? "Todos los grupos" : (grupos?.find((g) => String(g.id) === v)?.nombre ?? ""))}
                 </SelectValue>

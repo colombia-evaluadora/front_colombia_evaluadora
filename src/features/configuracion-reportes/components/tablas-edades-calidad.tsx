@@ -14,7 +14,7 @@ const soloDigitos = (v: string) => v.replace(/\D/g, "")
 
 function CampoEdad({ etiqueta, valor, disabled, onChange }: { etiqueta: string; valor: string; disabled: boolean; onChange: (v: string) => void }) {
   return (
-    <Input aria-label={etiqueta} inputMode="numeric" className="w-20" maxLength={2} disabled={disabled} value={valor} onChange={(e) => onChange(soloDigitos(e.target.value))} />
+    <Input variant="outlined" aria-label={etiqueta} inputMode="numeric" className="w-20" maxLength={2} disabled={disabled} value={valor} onChange={(e) => onChange(soloDigitos(e.target.value))} />
   )
 }
 
@@ -54,7 +54,7 @@ export function TablaEdadesCalidad({
         {edades.map((e, i) => (
           <TableRow key={i}>
             <TableCell>
-              <SelectOpciones aria-label={`Grado del límite ${i + 1}`} size="sm" disabled={soloLectura} opciones={grados} value={e.grado} onValueChange={(grado) => cambiar(i, { grado })} />
+              <SelectOpciones variant="outlined" aria-label={`Grado del límite ${i + 1}`} size="sm" disabled={soloLectura} opciones={grados} value={e.grado} onValueChange={(grado) => cambiar(i, { grado })} />
             </TableCell>
             <TableCell>
               <CampoEdad etiqueta={`Edad mínima del límite ${i + 1}`} valor={e.edadMinima} disabled={soloLectura} onChange={(edadMinima) => cambiar(i, { edadMinima })} />
@@ -107,7 +107,7 @@ export function TablaCiclosCalidad({
         {ciclos.map((c, i) => (
           <TableRow key={i}>
             <TableCell>
-              <SelectOpciones aria-label={`Ciclo ${i + 1}`} size="sm" disabled={soloLectura} opciones={grados} value={c.grado} onValueChange={(grado) => cambiar(i, { grado })} />
+              <SelectOpciones variant="outlined" aria-label={`Ciclo ${i + 1}`} size="sm" disabled={soloLectura} opciones={grados} value={c.grado} onValueChange={(grado) => cambiar(i, { grado })} />
             </TableCell>
             <TableCell>
               <CampoEdad etiqueta={`Edad mínima del ciclo ${i + 1}`} valor={c.edadMinima} disabled={soloLectura} onChange={(edadMinima) => cambiar(i, { edadMinima })} />
