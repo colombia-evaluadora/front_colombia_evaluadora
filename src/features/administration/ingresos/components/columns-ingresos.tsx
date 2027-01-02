@@ -6,6 +6,7 @@ import { format } from "date-fns"
 import { DataTableColumnHeader } from "@/components/data-table"
 
 import type { UsuarioIngreso } from "@/features/administration/ingresos/api/types/ingreso"
+import { CorreoPartible } from "@/features/administration/ingresos/components/correo-partible"
 import { EstadoIngresoBadge } from "@/features/administration/ingresos/components/estado-ingreso-badge"
 
 const fechaHora = (iso: string | null) => (iso ? format(new Date(iso), "dd/MM/yyyy HH:mm") : "—")
@@ -45,7 +46,7 @@ export function createIngresosColumns({ conEstablecimiento }: { conEstablecimien
       enableSorting: false,
       cell: ({ row }) => (
         <span className="flex flex-col">
-          <span>{row.original.correo ?? "—"}</span>
+          <CorreoPartible valor={row.original.correo} />
           {row.original.telefono && <span className="text-xs text-muted-foreground">{row.original.telefono}</span>}
         </span>
       ),
