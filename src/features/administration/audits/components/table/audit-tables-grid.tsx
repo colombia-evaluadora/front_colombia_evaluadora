@@ -117,7 +117,7 @@ export function AuditTablesDataTable() {
                         <div className="flex flex-col gap-0.5">
                           <span className="font-semibold">{table.name}</span>
                           <span className="text-sm text-muted-foreground">
-                            {table.operationsToday} operaciones
+                            {table.operationsToday} {table.operationsToday === 1 ? "operación hoy" : "operaciones hoy"}
                           </span>
                         </div>
                       </CardContent>

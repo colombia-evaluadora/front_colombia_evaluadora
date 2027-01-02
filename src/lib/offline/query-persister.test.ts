@@ -24,7 +24,10 @@ import {
 import {
   getUsableOfflineSession,
   OFFLINE_SESSION_MAX_AGE_MS,
+  MENU_QUERY_KEY,
+  PERMISOS_QUERY_KEY,
   saveOnlineSession,
+  startSessionSnapshotSync,
 } from "@/lib/offline/session"
 
 // `auth.ts` arrastra el cliente HTTP real; para `enterOfflineSession` alcanza
@@ -333,6 +336,22 @@ describe("sesión offline", () => {
     const user = await enterOfflineSession(client)
     expect(user).toMatchObject({ id: A, name: "Ana Pérez", offline: true })
     expect(client.getQueryData(["navigation", "menu"])).toHaveLength(1)
+  })
+
+  it("guarda menú y permisos aunque lleguen a la vez", async () => {
+    await setDeviceMode("personal")
+    const client = new QueryClient()
+    await activatePersistUser(client, A)
+    await saveOnlineSession({ sub: A, name: "Ana", roles: [], isSuperAdmin: false })
+    const parar = startSessionSnapshotSync(client, () => A)
+    await Promise.all([
+      client.fetchQuery({ queryKey: PERMISOS_QUERY_KEY, queryFn: () => ["ver"] }),
+      client.fetchQuery({ queryKey: MENU_QUERY_KEY, queryFn: () => ["Inicio"] }),
+    ])
+    await vi.waitFor(async () => {
+      expect(await (await getDb()).get("session", A)).toMatchObject({ menuSnapshot: ["Inicio"], permisos: ["ver"] })
+    })
+    parar()
   })
 
   it("en equipo compartido no hay sesión offline", async () => {

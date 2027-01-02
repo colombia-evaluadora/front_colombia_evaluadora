@@ -58,8 +58,8 @@ export function AdmitirDialog({
         onSuccess: (r) => {
           avisar(
             r.enListaEspera
-              ? `Se admitieron ${r.admitidas} y ${r.enListaEspera} quedaron en lista de espera.`
-              : `Se admitieron ${plural(r.admitidas)}.`,
+              ? `${r.admitidas === 1 ? "Se admitió" : "Se admitieron"} ${plural(r.admitidas)} y ${r.enListaEspera} ${r.enListaEspera === 1 ? "quedó" : "quedaron"} en lista de espera.`
+              : `${r.admitidas === 1 ? "Se admitió" : "Se admitieron"} ${plural(r.admitidas)}.`,
           )
           onOpenChange(false)
           onDone?.()
