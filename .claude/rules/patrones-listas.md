@@ -28,8 +28,9 @@ paths:
 ## Avisos (`components/notice/`)
 
 - `NoticeProvider` + `<NoticeOutlet/>` + `useNotify()` → `notify(msg, { variant, autoCloseMs })`. Un aviso por pantalla (el nuevo reemplaza al anterior).
-- El provider debe ser **ancestro** del componente que llama `useNotify` (por eso las páginas envuelven un `...Content` interno). Fuera de un provider, `useNotify` cae a un toast de sonner.
-- **Mientras haya un `NoticeProvider` montado, el toast global de errores de axios está suprimido** (conteo de referencias). La pantalla debe mostrar sus propios errores con `getErrorMessage`.
+- El provider debe ser **ancestro** del componente que llama `useNotify` (por eso las páginas envuelven un `...Content` interno). Sin provider propio, `useNotify` usa el raíz (`provider.tsx`): el aviso sale en la barra de la pantalla o, si no tiene, bajo la cabecera de la app.
+- **Nunca `toast`** (lo impide oxlint). Fuera de React, al navegar o al cerrar el modal: `avisar(msg, { variant })` de `@/lib/avisar`, que con un modal abierto sale dentro de él. Única excepción: el emergente de la campana.
+- **Mientras haya un `NoticeProvider` de pantalla montado, el aviso general de errores de axios está suprimido** (conteo de referencias). La pantalla debe mostrar sus propios errores con `getErrorMessage`.
 - Guardar y navegar: `queueNotice()`; el provider de destino lo muestra al montar. Por eso existen los layouts pathless `_audits` / `_establishment`.
 
 ## UI y estilos

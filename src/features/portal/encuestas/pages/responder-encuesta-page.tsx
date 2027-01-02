@@ -12,7 +12,7 @@ import { CheckIcon, InfoIcon } from "@/components/ui/icons"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { paths } from "@/config/paths"
 
 import {
@@ -127,6 +127,7 @@ export function ResponderEncuestaPage() {
           <Field variant="outlined" className="gap-2">
             <FieldLabel htmlFor="encuesta-comentarios">Comentarios</FieldLabel>
             <Textarea
+              className={TEXTAREA_OUTLINED}
               id="encuesta-comentarios"
               rows={4}
               maxLength={COMENTARIOS_MAX}

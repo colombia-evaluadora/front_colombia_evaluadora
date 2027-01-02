@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { CheckIcon, SpinnerIcon, WarningIcon } from "@/components/ui/icons"
@@ -16,6 +15,7 @@ import {
 } from "@/components/layout/aviso-inactividad-estado"
 import { paths } from "@/config/paths"
 import { refreshAccessToken, setAuthToken } from "@/lib/api-client"
+import { avisar } from "@/lib/avisar"
 import { getUser, useLogout } from "@/lib/auth"
 import { NetworkSessionError } from "@/lib/network-error"
 
@@ -98,7 +98,7 @@ export function AvisoInactividad() {
     }
     abiertoRef.current = false
     setRestanteMs(null)
-    toast.info(mensaje, { id: "sesion-inactividad" })
+    avisar(mensaje, { variant: "info", autoCloseMs: 60_000 })
     await router.navigate({ to: paths.auth.login.path, search: { redirectTo } })
   }
 

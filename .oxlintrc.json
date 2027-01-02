@@ -3,9 +3,27 @@
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          { "name": "sonner", "message": "Los avisos van en el banner: useNotify() o avisar() de @/lib/avisar." }
+        ]
+      }
+    ]
   },
   "overrides": [
+    {
+      "files": [
+        "src/lib/avisar.ts",
+        "src/components/ui/**",
+        "src/features/notificaciones/hooks/use-notificaciones-tiempo-real.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
     {
       "files": ["**/*.stories.tsx"],
       "rules": {

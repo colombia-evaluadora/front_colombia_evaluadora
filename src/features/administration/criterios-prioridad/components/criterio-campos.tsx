@@ -197,10 +197,8 @@ export function ValoresSelect({ opciones }: { opciones: { pkListaValor: number; 
   const { field, value, invalid, errors } = useCampoState<number[]>()
   const seleccion = value ?? []
   return (
-    <Field data-invalid={invalid} className="gap-2" aria-labelledby="criterio-valores-label">
-      <span id="criterio-valores-label" className="text-sm font-medium">
-        Valores*
-      </span>
+    <Field variant="outlined" data-invalid={invalid}>
+      <FieldLabel htmlFor="criterio-valores">Valores*</FieldLabel>
       <SelectItemsDialog
         id="criterio-valores"
         items={opciones.map((o) => ({ id: o.pkListaValor, label: o.nombre }))}

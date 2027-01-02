@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { PaperPlaneTiltIcon, SpinnerIcon, XIcon } from "@/components/ui/icons"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { getErrorMessage } from "@/lib/api-client"
 import { useInformarAusencia } from "@/features/portal/academico/api/mutations/use-informar-ausencia"
 import type { AusenciaPorInformar } from "@/features/portal/academico/api/types"
@@ -111,6 +111,7 @@ function Formulario({ onOpenChange, matriculaId, ausencias }: Omit<Props, "open"
         <Field data-invalid={errores.explicacion ? true : undefined}>
           <FieldLabel htmlFor="aviso-explicacion">Explicación</FieldLabel>
           <Textarea
+            className={TEXTAREA_OUTLINED}
             id="aviso-explicacion"
             value={explicacion}
             maxLength={200}

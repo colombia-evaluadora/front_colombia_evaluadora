@@ -1,9 +1,9 @@
 import Axios, { type InternalAxiosRequestConfig } from "axios"
-import { toast } from "sonner"
 
 import { env } from "@/config/env"
 import { paths } from "@/config/paths"
 import { sesionDelToken } from "@/lib/auth-mapper"
+import { avisarErrorGeneral } from "@/lib/avisar"
 import { isNetworkError, NetworkSessionError } from "@/lib/network-error"
 import { APP_VERSION, noteMinClientVersion } from "@/lib/app-version"
 import { noteServerTime } from "@/lib/offline/clock"
@@ -468,8 +468,6 @@ export function cerrarSesionVencida(): void {
   window.location.href = paths.auth.login.getHref(window.location.pathname)
 }
 
-/** Id fijo del toast de sesión inválida: sonner lo reemplaza en vez de apilarlo. */
-export const SESSION_TOAST_ID = "sesion-invalida"
 
 // Endpoints que se llaman *sin* sesión: los de recuperación de contraseña /
 // usuario y el chequeo de sesión. Un 401 acá no significa "se venció tu
@@ -864,14 +862,7 @@ api.interceptors.response.use(
       return Promise.reject(error)
     }
 
-    if (!isProbe && !suppressGlobalErrorToast && !isExpiredSession) {
-      // "Tu sesión no es válida" una sola vez: con el mismo `id` sonner
-      // reemplaza el toast en vez de apilar uno por request (p. ej. en /login,
-      // donde un 401 no dispara el cierre de sesión).
-      const status = error.response?.status
-      if (status === 401) toast.error(getErrorMessage(error), { id: SESSION_TOAST_ID })
-      else toast.error(getErrorMessage(error))
-    }
+    if (!isProbe && !suppressGlobalErrorToast && !isExpiredSession) avisarErrorGeneral(getErrorMessage(error))
 
     if (isExpiredSession) cerrarSesionVencida()
 

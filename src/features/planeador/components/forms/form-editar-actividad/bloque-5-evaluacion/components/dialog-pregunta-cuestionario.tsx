@@ -167,7 +167,7 @@ export function DialogPreguntaCuestionario({ numero, pregunta, tipos, onGuardar,
                       aria-label={`Opción ${indice + 1} correcta`}
                       aria-invalid={mostrar && !!errores.opciones}
                     />
-                    <Input placeholder="Agregar"
+                    <Input variant="outlined" placeholder="Agregar"
                       aria-label={`Texto de la opción ${indice + 1}`}
                       maxLength={OPCION_MAX}
                       value={opcion.texto}

@@ -33,12 +33,14 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { toast } from "sonner"
+import { createPortal } from "react-dom"
 
+import { useAnfitrionEnModal } from "@/components/notice/anfitrion-en-modal"
 import { NoticeBanner, type Notice, type NoticeVariant } from "@/components/notice/notice-banner"
 import { elegirDuenoOutlet, type OutletRegistration } from "@/components/notice/outlet-owner"
 import { pendingNoticeStore, type NotifyOptions } from "@/components/notice/pending-notice"
 import { setSuppressGlobalErrorToast } from "@/lib/api-client"
+import { avisar, avisarSinBanner, registrarAvisador } from "@/lib/avisar"
 import { resolveSuccessMessage } from "@/lib/server-message"
 import { esReporteNoConfigurado } from "@/lib/reporte-no-configurado"
 
@@ -57,10 +59,7 @@ const DEFAULT_AUTO_CLOSE: Record<NoticeVariant, number> = {
 const FALLBACK: NoticeDispatch = {
   notify: (localMessage, options) => {
     if (esReporteNoConfigurado(localMessage)) return
-    const message = resolveSuccessMessage(localMessage, options?.variant)
-    if (options?.variant === "error") toast.error(message, options.action ? { action: options.action } : undefined)
-    else if (options?.variant === "warning") toast.warning(message)
-    else toast.success(message)
+    avisar(resolveSuccessMessage(localMessage, options?.variant), options)
   },
   dismiss: () => {},
 }
@@ -95,7 +94,16 @@ export function queueNotice(message: string, options?: NotifyOptions) {
   pendingNoticeStore.set({ message: resolveSuccessMessage(message, options?.variant), options })
 }
 
-export function NoticeProvider({ children }: { children: ReactNode }) {
+interface NoticeProviderProps {
+  children: ReactNode
+  /**
+   * El de `provider.tsx`: recoge lo que avisan las pantallas sin provider propio y el código fuera de React
+   * (`avisar`). No silencia los errores generales de axios, los muestra.
+   */
+  raiz?: boolean
+}
+
+export function NoticeProvider({ children, raiz = false }: NoticeProviderProps) {
   const [notice, setNotice] = useState<ActiveNotice | null>(null)
   const idRef = useRef(0)
   const registrosRef = useRef<OutletRegistration[]>([])
@@ -112,24 +120,37 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
       setDuenoId(elegirDuenoOutlet(registrosRef.current))
     }
   }, [])
-  const registry = useMemo(() => ({ duenoId, register }), [duenoId, register])
+  const anfitrion = useAnfitrionEnModal(raiz ? notice?.id : undefined)
+  const registry = useMemo(
+    () => ({ duenoId: anfitrion ? null : duenoId, register }),
+    [anfitrion, duenoId, register],
+  )
 
-  const notify = useCallback((message: string, options?: NotifyOptions) => {
+  const mostrar = useCallback((message: string, options?: NotifyOptions) => {
     // P.10: ese error ya lo muestra el modal global; no se repite como aviso breve.
     if (esReporteNoConfigurado(message)) return
+    if (raiz && registrosRef.current.length === 0) return avisarSinBanner(message, options)
     const variant = options?.variant ?? "success"
     idRef.current += 1
     setNotice({
       id: idRef.current,
-      // El texto del servidor (header X-Mensaje, sso V590) gana sobre el local.
-      message: resolveSuccessMessage(message, variant),
+      message,
       variant,
       autoCloseMs: options?.autoCloseMs ?? DEFAULT_AUTO_CLOSE[variant],
       action: options?.action,
     })
-  }, [])
+  }, [raiz])
+
+  // El texto del servidor (header X-Mensaje, sso V590) gana sobre el local.
+  const notify = useCallback(
+    (message: string, options?: NotifyOptions) => mostrar(resolveSuccessMessage(message, options?.variant), options),
+    [mostrar],
+  )
+
+  useEffect(() => (raiz ? registrarAvisador(mostrar) : undefined), [raiz, mostrar])
 
   useEffect(() => {
+    if (raiz) return
     activeNoticeProviders += 1
     setSuppressGlobalErrorToast(true)
     // El aviso encolado lo comparte cualquier `NoticeProvider` montado al
@@ -144,7 +165,7 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
       activeNoticeProviders -= 1
       if (activeNoticeProviders === 0) setSuppressGlobalErrorToast(false)
     }
-  }, [notify])
+  }, [notify, raiz])
 
   // El vencimiento vive acá y no en el banner: un `NoticeOutlet` que se
   // desmonta y vuelve a montar (un diálogo que se cierra y se reabre, un
@@ -166,6 +187,8 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
     <NoticeDispatchContext.Provider value={dispatch}>
       <NoticeStateContext.Provider value={notice}>
         <OutletRegistryContext.Provider value={registry}>{children}</OutletRegistryContext.Provider>
+        {anfitrion &&
+          createPortal(<NoticeBanner notice={notice} onClose={dismiss} variant={notice?.variant} />, anfitrion)}
       </NoticeStateContext.Provider>
     </NoticeDispatchContext.Provider>
   )

@@ -47,7 +47,7 @@ function Selector({
         value={valor == null ? null : String(valor)}
         onValueChange={(v) => v != null && onChange(Number(v))}
       >
-        <SelectTrigger aria-label={etiqueta}>
+        <SelectTrigger variant="outlined" aria-label={etiqueta}>
           <SelectValue placeholder="Seleccione" />
         </SelectTrigger>
         <SelectContent>

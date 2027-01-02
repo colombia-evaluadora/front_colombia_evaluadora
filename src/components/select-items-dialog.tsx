@@ -344,6 +344,7 @@ export function SelectItemsDialog({
             <div className="relative">
               <MagnifyingGlassIcon className="absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
+                variant="outlined"
                 autoFocus
                 placeholder={searchPlaceholder}
                 value={search}

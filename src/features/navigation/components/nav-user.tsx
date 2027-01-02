@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/icons"
 import { PrepareOfflineDialog } from "@/components/offline/prepare-offline-dialog"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { toast } from "sonner"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -39,6 +38,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useUser, useLogout } from "@/lib/auth"
+import { avisar } from "@/lib/avisar"
 import { logoutKeepsDeviceData } from "@/lib/offline/device-policy"
 import { outboxStore } from "@/lib/offline/outbox/store"
 import { getDeviceMode } from "@/lib/offline/query-persister"
@@ -68,7 +68,7 @@ export function NavUser() {
   const logoutMutation = useLogout({
     mutationConfig: {
       onSuccess: () => {
-        toast.success("Sesión cerrada.")
+        avisar("Sesión cerrada.")
         navigate({ to: paths.auth.login.path })
       },
     },

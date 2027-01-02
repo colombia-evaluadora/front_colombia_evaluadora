@@ -3,8 +3,8 @@
  * esto, una op guardada de una sesión anterior no se podría enviar hasta
  * abrir su pantalla (las rutas cargan lazy).
  */
-import { toast } from "sonner"
 
+import { avisar } from "@/lib/avisar"
 import { configureOutbox } from "@/lib/offline/outbox/engine"
 
 import "@/features/academic-management/asistencia/api/mutations/use-asistencia-registrar-mutation"
@@ -127,24 +127,22 @@ import "@/features/establishment/institution/api/mutations/use-create"
 import "@/features/establishment/institution/api/mutations/use-update"
 import "@/features/establishment/institution/api/mutations/vinculos"
 
-const SYNC_TOAST_ID = "outbox-sync"
-
-/** Un solo toast por lote (§7.4); los problemas quedan persistentes hasta revisarlos. */
+/** Un solo aviso por lote (§7.4); los problemas quedan persistentes hasta revisarlos. */
 configureOutbox({
   onBatchEnd({ done, failed, conflicts, notes }) {
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return
     const problemas = failed + conflicts
     const action = { label: "Revisar", onClick: () => window.location.assign("/app/pendientes") }
     if (problemas > 0) {
-      toast.warning(`Se sincronizaron ${done} cambios; ${problemas} necesitan tu revisión.`, {
-        id: SYNC_TOAST_ID,
-        duration: Number.POSITIVE_INFINITY,
+      avisar(`Se sincronizaron ${done} cambios; ${problemas} necesitan tu revisión.`, {
+        variant: "warning",
+        autoCloseMs: 0,
         action,
       })
       return
     }
     const nota = [...new Set(notes)].join(" ")
-    toast.success(`Se sincronizaron ${done} cambios.`, { id: SYNC_TOAST_ID, description: nota || undefined })
+    avisar([`Se sincronizaron ${done} cambios.`, nota].filter(Boolean).join(" "))
   },
 })
 

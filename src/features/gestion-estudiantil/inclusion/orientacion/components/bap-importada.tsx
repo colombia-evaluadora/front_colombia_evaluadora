@@ -66,6 +66,7 @@ export function ListaBapImportada({ establecimiento, puedeEditar, onCerrar }: Pr
       <div className="flex flex-wrap items-end gap-3">
         <h2 className="mr-auto text-lg font-semibold">Estudiantes con BAP reportada por importación</h2>
         <Input
+          variant="outlined"
           aria-label="Buscar por estudiante o documento"
           placeholder="Buscar por estudiante o documento"
           className="w-64"

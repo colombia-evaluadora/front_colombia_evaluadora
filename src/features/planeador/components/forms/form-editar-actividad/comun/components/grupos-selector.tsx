@@ -57,7 +57,7 @@ export function GruposSelector({
         }}
         disabled={disabled}
       >
-        <SelectTrigger id={id} aria-invalid={invalid || undefined}>
+        <SelectTrigger variant="outlined" id={id} aria-invalid={invalid || undefined}>
           <SelectValue placeholder="Seleccione">
             {(v) => (v === "__none__" ? "Seleccione" : (opciones.find((o) => String(o.grupoId) === v)?.etiqueta ?? etiquetaRespaldo ?? "Seleccione"))}
           </SelectValue>

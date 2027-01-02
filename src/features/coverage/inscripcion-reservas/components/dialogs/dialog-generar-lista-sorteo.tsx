@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { format, parseISO } from "date-fns"
-import { toast } from "sonner"
 
+import { avisar } from "@/lib/avisar"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -70,13 +70,13 @@ export function GenerarListaSorteoDialog({
       }),
     onSuccess: (res) => {
       if (res.status === "ok") {
-        toast.success(res.message)
+        avisar(res.message)
         setOpen(false)
       } else {
-        toast.error(res.message)
+        avisar(res.message, { variant: "error" })
       }
     },
-    onError: (e) => toast.error(getErrorMessage(e)),
+    onError: (e) => avisar(getErrorMessage(e), { variant: "error" }),
   })
   const sinFilas = !lista.data?.rows.length
 
@@ -128,7 +128,7 @@ export function GenerarListaSorteoDialog({
                 onClick={() =>
                   sortear.mutate(grupoId, {
                     onSuccess: () => setRecienSorteado(true),
-                    onError: (e) => toast.error(getErrorMessage(e)),
+                    onError: (e) => avisar(getErrorMessage(e), { variant: "error" }),
                   })
                 }
               >

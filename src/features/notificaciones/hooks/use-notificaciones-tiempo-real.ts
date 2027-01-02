@@ -10,7 +10,7 @@ import { useAjustesChatQuery } from "@/features/comunicaciones/chat/api/query/us
 import { chatKeys } from "@/features/comunicaciones/chat/api/query-keys"
 import type { Conversacion } from "@/features/comunicaciones/chat/api/types"
 import { useMarcarLeida } from "@/features/notificaciones/api/mutations/marcar-leida"
-import { AVISO_EMERGENTE_MS, avisoEmergente } from "@/features/notificaciones/lib/aviso-emergente"
+import { AVISO_EMERGENTE_MS, avisoEmergente, esDeEstaApp } from "@/features/notificaciones/lib/aviso-emergente"
 import { debeSonar, reproducirSonidoAviso } from "@/features/notificaciones/lib/sonido-aviso"
 
 /**
@@ -64,6 +64,7 @@ export function useNotificacionesTiempoReal() {
   useRealtimeTopic(
     user && !user.offline ? topicoUsuario(user) : null,
     (e) => {
+      if (!esDeEstaApp(e.data)) return
       // Red de seguridad: casi todo aviso del chat (mensaje, agregado, quitado,
       // salida, encuesta/elección abierta) llega junto con un
       // `conversacion.actualizada` en este mismo tópico. Si el

@@ -1,3 +1,4 @@
+import { avisar } from "@/lib/avisar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -8,7 +9,6 @@ import { NoticeBanner } from "@/components/notice/notice-banner"
 import { getErrorMessage } from "@/lib/api-client"
 import { useAccionProceso, useProcesoQuery } from "@/features/comunicaciones/procesos/api/procesos"
 import { useState } from "react"
-import { toast } from "sonner"
 import type { Proceso } from "@/features/comunicaciones/procesos/api/procesos"
 
 const METODO_LABEL: Record<string, string> = {
@@ -87,13 +87,12 @@ export function DialogoPublicar({ id, onCerrar, onHecho }: { id: number; onCerra
           <Button
             disabled={!listo || accion.isPending}
             onClick={() => accion.mutate({ ruta: `/${id}/publicar` }, {
-              // M.4.LIS.2b: aviso breve arriba a la derecha con la versión y a cuántas personas se avisó.
+              // M.4.LIS.2b: aviso con la versión y a cuántas personas se avisó.
               onSuccess: (r) => {
                 const p = r.rows[0] as Proceso | undefined
                 const n = p?.avisados
-                toast.success(
+                avisar(
                   `Convocatoria publicada · versión ${p?.version ?? 1}${n != null ? ` · aviso a ${n} ${n === 1 ? "persona" : "personas"}` : ""}`,
-                  { position: "top-right" },
                 )
                 onHecho()
               },

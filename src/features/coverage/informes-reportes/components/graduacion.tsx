@@ -38,7 +38,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { paths } from "@/config/paths"
 import { useDataTable } from "@/hooks/use-data-table"
 import { publicarColumnasExport } from "@/lib/columnas-export"
@@ -378,7 +378,7 @@ function Texto({ id, label, value, onChange, max, min = 0, required = false }: {
         {label}
         {required ? <span data-required-mark="">*</span> : null}
       </FieldLabel>
-      <Textarea placeholder="Agregar" kind="texto-largo" id={id} value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} rows={3} />
+      <Textarea className={TEXTAREA_OUTLINED} placeholder="Agregar" kind="texto-largo" id={id} value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} rows={3} />
       <div className="flex justify-between gap-2">
         <FieldDescription className={cn(invalido && "text-red")}>{min > 0 ? `Entre ${min} y ${max} caracteres.` : ""}</FieldDescription>
         <span className="text-xs text-muted-foreground tabular-nums">

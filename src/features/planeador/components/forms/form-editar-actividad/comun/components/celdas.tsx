@@ -49,6 +49,7 @@ export function CeldaTexto({
     <div>
       {multilinea ? (
         <Textarea
+          className={TEXTAREA_OUTLINED}
           aria-label={etiqueta}
           rows={2}
           maxLength={maxLength}
@@ -61,6 +62,7 @@ export function CeldaTexto({
         />
       ) : (
         <Input
+          variant="outlined"
           aria-label={etiqueta}
           maxLength={maxLength}
           placeholder={placeholder}
@@ -110,7 +112,7 @@ export function CeldaPuntaje({
   const invalida = (toco || mostrarErrores) && mensaje != null
   return (
     <div>
-      <Input placeholder="Agregar"
+      <Input variant="outlined" placeholder="Agregar"
         aria-label={etiqueta}
         type="number"
         min={0}

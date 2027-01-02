@@ -2,7 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
 import { offlineMeta, TTL_OFFLINE } from "@/lib/offline/query-meta"
-import { NOTIFICACIONES_ENDPOINTS } from "@/features/notificaciones/api/endpoints"
+import { DE_ESTA_APP, NOTIFICACIONES_ENDPOINTS } from "@/features/notificaciones/api/endpoints"
 import type {
   Notificacion,
   NotificacionesFiltros,
@@ -51,6 +51,7 @@ export async function fetchNotificaciones(
 ): Promise<NotificacionesPage> {
   const page = await api.get<NotificacionesPageRow>(NOTIFICACIONES_ENDPOINTS.lista(), {
     params: {
+      ...DE_ESTA_APP,
       ...toNotificacionesFilters(filtros),
       limit: NOTIFICACIONES_PAGE_SIZE,
       ...(cursor ? { cursor } : {}),
