@@ -24,6 +24,8 @@ export function AuditViewTabs() {
         ]
       : []),
     ...(verDocumentos ? [{ label: "Documentos emitidos", base: paths.app.bitacoraDocumentos.getHref() }] : []),
+    // Mismo alcance que la Bitácora: quien no la ve tampoco tiene usuarios a cargo.
+    ...(modulos.length > 0 ? [{ label: "Ingresos", base: paths.app.registroIngresos.getHref() }] : []),
   ]
   const activa = vistas.find((vista) => pathname.startsWith(vista.base))?.base ?? null
 

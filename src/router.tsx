@@ -1361,6 +1361,20 @@ export const bitacoraDocumentosRoute = createRoute({
   component: DocumentosEmitidosPage,
 })
 
+/** Registro de actividad · Ingresos: quién ha entrado y quién no. */
+export const registroIngresosRoute = createRoute({
+  getParentRoute: () => auditsLayoutRoute,
+  path: paths.app.registroIngresos.path,
+  staticData: {
+    breadcrumb: [
+      ADMINISTRACION_CRUMB,
+      REGISTRO_ACTIVIDAD_CRUMB,
+      { label: "Ingresos", to: paths.app.registroIngresos.getHref() },
+    ],
+  },
+  component: lazyRouteComponent(() => import("@/features/administration/ingresos/pages/ingresos-page"), "IngresosPage"),
+})
+
 /** Bitácora de un módulo (B.1.LIS.1): el módulo sale de la ruta y se cambia con el selector de la vista. */
 export const bitacoraModuloRoute = createRoute({
   getParentRoute: () => auditsLayoutRoute,
@@ -3965,6 +3979,7 @@ const routeTree = rootRoute.addChildren([
       bitacoraRoute,
       bitacoraModuloRoute,
       bitacoraDocumentosRoute,
+    registroIngresosRoute,
     ]),
     rolesMenusRoute,
     listasValorRoute,
