@@ -1,3 +1,4 @@
+// oxlint-disable-next-line no-restricted-imports -- último recurso de `avisarSinBanner`
 import { toast } from "sonner"
 
 import type { NotifyOptions } from "@/components/notice/pending-notice"

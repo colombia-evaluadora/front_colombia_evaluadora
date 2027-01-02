@@ -16,7 +16,6 @@
   "overrides": [
     {
       "files": [
-        "src/lib/avisar.ts",
         "src/components/ui/**",
         "src/features/notificaciones/hooks/use-notificaciones-tiempo-real.ts"
       ],

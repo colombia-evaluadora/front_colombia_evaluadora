@@ -1,6 +1,7 @@
 import { useState } from "react"
 
 import { Input } from "@/components/ui/input"
+import { TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { Textarea } from "@/features/planeador/components/forms/textarea-planeador"
 
 /** Error en rojo bajo la celda; solo se pinta tras tocar el campo o intentar guardar. */

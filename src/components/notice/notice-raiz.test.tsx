@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react"
+import { act, useEffect } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
@@ -13,7 +13,10 @@ let raiz: Root
 let notificar: ReturnType<typeof useNotify>["notify"]
 
 function Pantalla() {
-  notificar = useNotify().notify
+  const { notify } = useNotify()
+  useEffect(() => {
+    notificar = notify
+  }, [notify])
   return null
 }
 
