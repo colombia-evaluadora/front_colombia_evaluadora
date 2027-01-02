@@ -3,7 +3,7 @@ import { act, useEffect } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
-import { NoticeOutlet, NoticeProvider, useNotify } from "@/components/notice/notice-context"
+import { NoticeOutlet, NoticeProvider, useNotify, useRetirarAviso } from "@/components/notice/notice-context"
 import { avisar, avisarErrorGeneral } from "@/lib/avisar"
 
 const { error } = vi.hoisted(() => ({ error: vi.fn() }))
@@ -63,6 +63,34 @@ it("sale en la barra de la pantalla y, si no tiene, en el aviso general", async 
   expect(aviso(document.querySelector("#general"))).toBeNull()
   await pintar(false)
   expect(aviso(document.querySelector("#general"))).toBe("Cliente creado.")
+})
+
+function Adentro() {
+  useRetirarAviso(["Su sesión se cerró."])
+  return null
+}
+
+it("al entrar se quita el aviso de la sesión cerrada, y ningún otro", async () => {
+  const entrar = (adentro: boolean) =>
+    act(async () =>
+      raiz.render(
+        <NoticeProvider raiz>
+          <NoticeOutlet />
+          <Pantalla />
+          {adentro && <Adentro />}
+        </NoticeProvider>,
+      ),
+    )
+  await entrar(false)
+  await act(async () => notificar("Su sesión se cerró."))
+  await entrar(true)
+  expect(aviso()).toBeNull()
+  await act(async () => notificar("Su sesión se cerró."))
+  expect(aviso()).toBe("Su sesión se cerró.")
+  await entrar(false)
+  await act(async () => notificar("Contraseña cambiada."))
+  await entrar(true)
+  expect(aviso()).toBe("Contraseña cambiada.")
 })
 
 it("una pantalla con provider propio y sin barra avisa en el general", async () => {

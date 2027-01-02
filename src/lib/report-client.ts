@@ -5,6 +5,7 @@ import { env } from "@/config/env"
 import { authRequestInterceptor, cleanErrorMessage } from "@/lib/api-client"
 import { avisarSiReporteNoConfigurado } from "@/lib/reporte-no-configurado"
 import type { ExportFormat, ExportResult } from "@/features/establishment/institution/api/types/export"
+import { textoExportado } from "@/lib/texto-exportado"
 
 /** Cliente del `reporting-service`: instancia propia porque se necesitan las cabeceras de la respuesta. */
 const reportApi = Axios.create({
@@ -205,10 +206,9 @@ export async function downloadReport(
       return { status: "ok", message: "No hay registros que coincidan con los filtros.", filas }
     }
 
-    const cuantos = Number.isFinite(filas) ? `${filas} registro(s)` : "El listado"
     return {
       status: "ok",
-      message: `${cuantos} exportado(s) a ${ETIQUETA_FORMATO[format]}.`,
+      message: textoExportado(filas, ETIQUETA_FORMATO[format]),
       filas: Number.isFinite(filas) ? filas : undefined,
     }
   } catch (error) {

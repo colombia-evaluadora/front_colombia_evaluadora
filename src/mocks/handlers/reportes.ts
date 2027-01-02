@@ -2,6 +2,7 @@ import { HttpResponse, delay, http } from "msw"
 
 import { auditsDb } from "@/mocks/db/audits"
 import { tableOperationsDb } from "@/mocks/db/table-operations"
+import { matriculaDb } from "@/mocks/db/matricula"
 import { planeadorDb } from "@/mocks/db/planeador"
 import { getSessionOperations } from "@/mocks/handlers/session-operations-helpers"
 import { statusToEstadoDerivado } from "@/features/planeador/lib/estado-derivado"
@@ -223,6 +224,8 @@ function contarFilas(clave: string, body: Record<string, unknown>): number | nul
   if (clave === "auditoria-sesiones") {
     return filtrarSesionesReporte(auditsDb, filters as AuditoriaSesionesReporteFilters).length
   }
+
+  if (clave === "informes-matriculados") return matriculaDb.length
 
   if (clave === "auditoria-tabla-operaciones") {
     const slug = (filters as { SLUG?: string } | undefined)?.SLUG

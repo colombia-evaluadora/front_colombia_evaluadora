@@ -7,6 +7,7 @@ import { useExportarActividadesJson } from "@/features/planeador/api/mutations/e
 import { fetchTodasLasActividadesMias } from "@/features/planeador/api/query/use-actividades-mias-query"
 import { usePlaneadorDocenteScope } from "@/features/planeador/hooks/use-planeador-docente-scope"
 import { downloadJson } from "@/features/planeador/lib/download-json"
+import { textoExportado } from "@/lib/texto-exportado"
 
 export interface UsePlaneadorExportarJsonResult {
   importarOpen: boolean
@@ -31,7 +32,7 @@ export function usePlaneadorExportarJson(
     mutationConfig: {
       onSuccess: (actividadesExportadas) => {
         downloadJson(`actividades-planeador-${toDateOnly(new Date())}.json`, actividadesExportadas)
-        notify(`${actividadesExportadas.length} registro(s) exportado(s).`)
+        notify(textoExportado(actividadesExportadas.length, "JSON"))
       },
       onError: () => notify("No se pudo exportar el JSON.", { variant: "error" }),
     },

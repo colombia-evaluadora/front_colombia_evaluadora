@@ -186,7 +186,7 @@ export const navigationMenu: MockMenu[] = [
   ),
   {
     id: 16,
-    name: "Matricula",
+    name: "Matrícula",
     icon: "",
     path: "/app/cobertura/matricula",
     menuOrder: 2,
