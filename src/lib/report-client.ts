@@ -104,6 +104,7 @@ export type ReportKey =
   | "bitacora"
   | "bitacora-resumen"
   | "bitacora-documentos"
+  | "ingresos"
   | "observador"
   | "seguimiento-ensenanza"
   | "orientacion-remision"

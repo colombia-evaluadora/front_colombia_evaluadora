@@ -47,7 +47,7 @@ afterEach(async () => {
 describe("AuditViewTabs", () => {
   it("la Bitácora abre en el primer módulo que ve el rol", async () => {
     const tabs = await pestanas(["BITACORA_COBERTURA", "BITACORA_COMUNICACIONES", "BITACORA_DOCUMENTOS"])
-    expect(textos(tabs)).toEqual(["Por sesión", "Por tablas", "Bitácora", "Documentos emitidos"])
+    expect(textos(tabs)).toEqual(["Por sesión", "Por tablas", "Bitácora", "Documentos emitidos", "Ingresos"])
     expect(tabs[2].getAttribute("href")).toBe("/app/registro-de-actividad/bitacora/cobertura-educativa")
   })
 

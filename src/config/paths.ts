@@ -253,6 +253,10 @@ export const paths = {
       path: "registro-de-actividad/documentos-emitidos",
       getHref: () => "/app/registro-de-actividad/documentos-emitidos",
     },
+    registroIngresos: {
+      path: "registro-de-actividad/ingresos",
+      getHref: () => "/app/registro-de-actividad/ingresos",
+    },
     /** Bitácora de un módulo (`establecimiento`, `cobertura-educativa`…): se elige en la propia vista. */
     bitacoraModulo: {
       path: "registro-de-actividad/bitacora/$modulo",
