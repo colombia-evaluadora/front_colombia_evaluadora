@@ -115,7 +115,7 @@ export const columns: ColumnDef<TableOperation>[] = [
             {occurredAt.toLocaleTimeString(undefined, { hour12: false })}
           </span>
           <span className="text-xs text-muted-foreground">
-            {occurredAt.toLocaleDateString("en-CA")}
+            {occurredAt.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" })}
           </span>
         </div>
       )
