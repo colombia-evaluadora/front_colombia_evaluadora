@@ -26,7 +26,6 @@ import { useUser } from "@/lib/auth"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
 import { AuditViewTabs } from "@/features/administration/audits/components/audit-view-tabs"
 import { useJornadasQuery } from "@/features/establishment/academic-period/api/query/catalogos-lista-valor"
-import { useSedeJornadasActivasQuery } from "@/features/establishment/employees/api/query/use-sede-jornadas"
 import { useEstablishmentsOptionsQuery } from "@/features/establishment/institution/api/query/use-establishments-options"
 
 import { exportarDocumentos } from "@/features/bitacora/api/mutations/exportar-bitacora"
@@ -98,7 +97,7 @@ function DocumentosContent() {
 
   const { data: sedes = [] } = useBitacoraSedesQuery(establecimiento)
   const { data: jornadas = [] } = useJornadasQuery()
-  const { data: jornadasSede = [] } = useSedeJornadasActivasQuery(draft.sede ? Number(draft.sede) : null)
+  const jornadasSede = sedes.find((s) => String(s.id) === draft.sede)?.jornadas ?? []
   const jornadaOptions = jornadasSede.length
     ? jornadasSede.map((j) => ({ value: String(j.id), label: j.nombre }))
     : jornadas.map((j) => ({ value: String(j.id), label: j.name }))

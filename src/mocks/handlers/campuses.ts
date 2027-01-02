@@ -302,6 +302,7 @@ export const campusHandlers = [
         return {
           ...campus,
           status: option.estado,
+          jornadas: option.jornadas ?? [],
           workSchedules: (option.jornadas ?? []).map((j) => ({ id: j.id, name: j.nombre })),
         }
       }),
