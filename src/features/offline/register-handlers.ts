@@ -132,9 +132,10 @@ configureOutbox({
   onBatchEnd({ done, failed, conflicts, notes }) {
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return
     const problemas = failed + conflicts
+    const enviados = done === 1 ? "Se sincronizó 1 cambio" : `Se sincronizaron ${done} cambios`
     const action = { label: "Revisar", onClick: () => window.location.assign("/app/pendientes") }
     if (problemas > 0) {
-      avisar(`Se sincronizaron ${done} cambios; ${problemas} necesitan tu revisión.`, {
+      avisar(`${enviados}; ${problemas} ${problemas === 1 ? "necesita" : "necesitan"} su revisión.`, {
         variant: "warning",
         autoCloseMs: 0,
         action,
@@ -142,7 +143,7 @@ configureOutbox({
       return
     }
     const nota = [...new Set(notes)].join(" ")
-    avisar([`Se sincronizaron ${done} cambios.`, nota].filter(Boolean).join(" "))
+    avisar([`${enviados}.`, nota].filter(Boolean).join(" "))
   },
 })
 

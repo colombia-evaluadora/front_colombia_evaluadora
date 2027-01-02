@@ -103,7 +103,7 @@ export function TabNotasHomologadas({ matriculaId, contexto, estudiante, editabl
       onHomologated={({ notasHomologadas, pendientes }) => {
         setHomologando(false)
         notify(
-          `Se homologaron ${notasHomologadas} notas del traslado` +
+          (notasHomologadas === 1 ? "Se homologó 1 nota del traslado" : `Se homologaron ${notasHomologadas} notas del traslado`) +
             (pendientes > 0 ? `; ${pendientes} quedan pendientes por nivelación.` : "."),
           { variant: "success" },
         )

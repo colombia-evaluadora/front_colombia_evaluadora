@@ -41,14 +41,23 @@ export async function getPersistedSession(sub: string): Promise<PersistedSession
   return (await getDb()).get("session", sub)
 }
 
+/** Lee y escribe en una sola transacción: menú, permisos e ingreso se guardan casi a la vez y uno borraba al otro. */
+async function actualizarSesion(
+  sub: string,
+  cambio: (previa: PersistedSession | undefined) => PersistedSession | undefined,
+): Promise<void> {
+  if (!enabled()) return
+  const tx = (await getDb()).transaction("session", "readwrite")
+  const nueva = cambio(await tx.store.get(sub))
+  if (nueva) await tx.store.put(nueva)
+  await tx.done
+}
+
 /** Refresh/login correcto: actualiza claims y `lastOnlineAuthAt`. */
 export async function saveOnlineSession(claims: SessionClaims, now = Date.now()): Promise<void> {
-  if (!enabled()) return
-  const db = await getDb()
-  const previous = await db.get("session", claims.sub)
   // Campo por campo, nunca `...claims`: si alguien pasa el usuario o la
   // respuesta de login completa, el token no debe colarse.
-  await db.put("session", {
+  await actualizarSesion(claims.sub, (previous) => ({
     menuSnapshot: previous?.menuSnapshot ?? null,
     permisos: previous?.permisos ?? null,
     menuSavedAt: previous?.menuSavedAt ?? null,
@@ -58,15 +67,11 @@ export async function saveOnlineSession(claims: SessionClaims, now = Date.now())
     isSuperAdmin: claims.isSuperAdmin,
     savedAt: now,
     lastOnlineAuthAt: now,
-  })
+  }))
 }
 
 async function patchSession(sub: string, patch: Partial<PersistedSession>) {
-  if (!enabled()) return
-  const db = await getDb()
-  const previous = await db.get("session", sub)
-  if (!previous) return
-  await db.put("session", { ...previous, ...patch, sub })
+  await actualizarSesion(sub, (previous) => previous && { ...previous, ...patch, sub })
 }
 
 /**
