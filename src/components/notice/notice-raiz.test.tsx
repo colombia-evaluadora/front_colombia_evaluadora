@@ -65,6 +65,23 @@ it("sale en la barra de la pantalla y, si no tiene, en el aviso general", async 
   expect(aviso(document.querySelector("#general"))).toBe("Cliente creado.")
 })
 
+it("una pantalla con provider propio y sin barra avisa en el general", async () => {
+  await act(async () =>
+    raiz.render(
+      <NoticeProvider raiz>
+        <div id="general">
+          <NoticeOutlet />
+        </div>
+        <NoticeProvider>
+          <Pantalla />
+        </NoticeProvider>
+      </NoticeProvider>,
+    ),
+  )
+  await act(async () => notificar("Fecha guardada."))
+  expect(aviso(document.querySelector("#general"))).toBe("Fecha guardada.")
+})
+
 it("con un modal abierto va dentro, bajo el título, y pasa a la pantalla al cerrarlo", async () => {
   await pintar(false)
   const modal = abrirModal()
