@@ -235,6 +235,7 @@ const ROUTE_OWNERS: Record<string, Owner> = {
   "/app/registro-de-actividad/bitacora": MENU.registroActividad,
   "/app/registro-de-actividad/bitacora/$modulo": MENU.registroActividad,
   "/app/registro-de-actividad/documentos-emitidos": MENU.registroActividad,
+  "/app/registro-de-actividad/ingresos": MENU.registroActividad,
 
   "/app/establecimiento-educativo/general": MENU.establecimiento,
   "/app/establecimiento-educativo/agregar": MENU.establecimiento,

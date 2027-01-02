@@ -46,6 +46,7 @@ import { ayudaHandlers } from "@/mocks/handlers/ayuda"
 import { convocatoriaPublicaHandlers } from "@/mocks/handlers/convocatoria-publica"
 import { citacionesCompromisosHandlers } from "@/mocks/handlers/citaciones-compromisos"
 import { actividadesExtracurricularesHandlers } from "@/mocks/handlers/actividades-extracurriculares"
+import { ingresosHandlers } from "@/mocks/handlers/ingresos"
 import { inicioHandlers } from "@/mocks/handlers/inicio"
 import { reconocimientosHandlers } from "@/mocks/handlers/reconocimientos"
 import { observacionesSugerenciasHandlers } from "@/mocks/handlers/observaciones-sugerencias"
@@ -173,6 +174,7 @@ export const handlers = [
   ...configuracionReportesPlantillasHandlers,
   ...reportesHandlers,
   ...auditsHandlers,
+  ...ingresosHandlers,
   ...auditTablesHandlers,
   ...auditSessionStatusesHandlers,
   ...auditOperationTypesHandlers,
