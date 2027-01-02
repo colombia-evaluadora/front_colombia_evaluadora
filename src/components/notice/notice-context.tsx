@@ -129,7 +129,8 @@ export function NoticeProvider({ children, raiz = false }: NoticeProviderProps) 
   const mostrar = useCallback((message: string, options?: NotifyOptions) => {
     // P.10: ese error ya lo muestra el modal global; no se repite como aviso breve.
     if (esReporteNoConfigurado(message)) return
-    if (raiz && registrosRef.current.length === 0) return avisarSinBanner(message, options)
+    // Una pantalla con provider pero sin `NoticeOutlet` no tendría dónde pintarlo: sale en el aviso general.
+    if (registrosRef.current.length === 0) return raiz ? avisarSinBanner(message, options) : avisar(message, options)
     const variant = options?.variant ?? "success"
     idRef.current += 1
     setNotice({
