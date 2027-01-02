@@ -105,7 +105,7 @@ export const columns: ColumnDef<AuditSession>[] = [
             {startedAt.toLocaleTimeString(undefined, { hour12: false })}
           </span>
           <span className="text-xs text-muted-foreground">
-            {startedAt.toLocaleDateString("en-CA")}
+            {startedAt.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" })}
           </span>
         </div>
       )

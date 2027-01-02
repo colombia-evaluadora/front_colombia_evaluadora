@@ -84,6 +84,17 @@ export function useNotify(): NoticeDispatch {
   return useContext(NoticeDispatchContext)
 }
 
+/** Al montarse, quita un aviso de la pantalla anterior que aquí ya no aplica. */
+export function useRetirarAviso(mensajes: readonly string[]) {
+  const notice = useContext(NoticeStateContext)
+  const { dismiss } = useContext(NoticeDispatchContext)
+  useEffect(() => {
+    if (notice && mensajes.includes(notice.message)) dismiss()
+    // Solo al montar: después, el mismo aviso puede ser nuevo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+}
+
 let activeNoticeProviders = 0
 
 /**

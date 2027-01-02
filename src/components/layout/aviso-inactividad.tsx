@@ -13,6 +13,7 @@ import {
   mensajeInactividad,
   tocaLatido,
 } from "@/components/layout/aviso-inactividad-estado"
+import { useRetirarAviso } from "@/components/notice/notice-context"
 import { paths } from "@/config/paths"
 import { refreshAccessToken, setAuthToken } from "@/lib/api-client"
 import { avisar } from "@/lib/avisar"
@@ -25,6 +26,7 @@ const ESCRITURA_MS = 15_000
 
 const MENSAJE_INACTIVIDAD = "Su sesión se cerró por inactividad. Vuelva a iniciar sesión."
 const MENSAJE_SESION_MUERTA = "Su sesión ya no está activa. Vuelva a iniciar sesión."
+const MENSAJES_DE_CIERRE = [MENSAJE_INACTIVIDAD, MENSAJE_SESION_MUERTA]
 
 function leer(clave: string): number {
   try {
@@ -77,6 +79,7 @@ export function AvisoInactividad() {
   const [izquierda, setIzquierda] = useState(0)
   const [renovando, setRenovando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  useRetirarAviso(MENSAJES_DE_CIERRE)
 
   /**
    * Cierre limpio + login con vuelta a la ruta actual. `avisarOtras` deja la
