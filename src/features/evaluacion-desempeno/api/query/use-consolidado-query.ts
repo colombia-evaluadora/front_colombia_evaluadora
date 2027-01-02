@@ -25,6 +25,7 @@ import type {
   FormatoExportacion,
   ResultadosConsolidadoParams,
 } from "@/features/evaluacion-desempeno/api/types"
+import { textoExportado } from "@/lib/texto-exportado"
 
 // --- Consolidado (D.4; contrato §6) ------------------------------------------------------------------------------
 
@@ -143,5 +144,5 @@ export async function exportarEstructurada(p: ExportacionParams, formato: Format
   }
   const filas = await fetchExportacion(p)
   exportarCsv(`exportacion-evaluacion-desempeno-${p.ciclo}.csv`, columnas.map((c) => c.label), filas.map((f) => columnas.map((c) => VALOR_CSV[c.id](f))))
-  return { status: "ok", message: `${filas.length} registro(s) exportado(s) a CSV.`, filas: filas.length }
+  return { status: "ok", message: textoExportado(filas.length, "CSV"), filas: filas.length }
 }
