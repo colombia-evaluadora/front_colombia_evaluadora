@@ -13,7 +13,7 @@ import { FloppyDiskIcon, XIcon } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea, TEXTAREA_OUTLINED } from "@/components/ui/textarea"
 import { paths } from "@/config/paths"
 import { formatDateValue, parseDateValue } from "@/lib/date-value"
 
@@ -217,6 +217,7 @@ function FormPauta({ evaluacionId, datos, onVolver }: { evaluacionId: number; da
                 </TableCell>
                 <TableCell>
                   <Input
+                    variant="outlined"
                     aria-label={`Comentario: ${c.criterio}`}
                     maxLength={COMENTARIO_MAX}
                     value={resultados[c.id]?.comentario ?? ""}
@@ -232,6 +233,7 @@ function FormPauta({ evaluacionId, datos, onVolver }: { evaluacionId: number; da
         <Field variant="outlined" className="gap-2">
           <FieldLabel htmlFor="pauta-observaciones">Observaciones generales</FieldLabel>
           <Textarea
+            className={TEXTAREA_OUTLINED}
             id="pauta-observaciones"
             rows={4}
             maxLength={OBSERVACIONES_MAX}

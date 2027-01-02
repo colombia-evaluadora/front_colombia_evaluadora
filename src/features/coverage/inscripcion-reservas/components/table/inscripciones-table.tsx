@@ -1,9 +1,9 @@
 "use no memo"
 
+import { avisar } from "@/lib/avisar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { format } from "date-fns"
-import { toast } from "sonner"
 
 import { paths } from "@/config/paths"
 import {
@@ -118,7 +118,7 @@ const fechaCorta = (iso: string) => iso.split("-").reverse().join("/")
 /** Pestaña "Inscripciones" (Cobertura Educativa, Sección 3.3). */
 // Solo Pendientes y En lista de espera se deciden: sin ninguna, el lote no abre el diálogo.
 const sinDecidibles = (accion: string) =>
-  toast.info(`Ninguna de las opciones seleccionadas se puede ${accion}: ya están decididas.`)
+  avisar(`Ninguna de las opciones seleccionadas se puede ${accion}: ya están decididas.`, { variant: "info" })
 
 export function InscripcionesTable({ encabezado }: { encabezado: ReactNode }) {
   const search = coberturaInscritosRoute.useSearch()

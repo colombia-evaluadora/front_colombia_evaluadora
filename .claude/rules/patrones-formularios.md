@@ -19,6 +19,7 @@ paths:
   <FormDisabledProvider disabled={soloLectura}>…sección…</FormDisabledProvider>
   ```
   - Props comunes: `label`, `required` (agrega `*`), `description` (se oculta mientras hay error; string → `FieldDescription`, nodo → tal cual), `variant` (default `outlined`), `disabled`, `id` (default el nombre del campo). `placeholder` default "Agregar" en inputs.
+  - **Todo campo lleva el recuadro estándar (`outlined`)**, también en celdas de tabla y filtros. Fuera de un `<Field variant="outlined">`, `Input`, `SelectTrigger` y `SelectOpciones` salen subrayados: poné `variant="outlined"`; en `Textarea`, `TEXTAREA_OUTLINED`.
   - `NumberField`: siempre `type="text"` + `toDigitsOnly`. `valueAs="string"` (default, VARCHAR numérico) o `"number"` (vacío → `NaN`, lo rechaza `z.number()`); `maxDigits`, `max`, `suffix`.
   - `SelectField`: recibe `SelectOption[]` (`value`/`label`), resuelve `toSelectItemsMap` y el centinela `__none__` adentro y devuelve el `value` original (number o string). `emptyValue` (default `""`), `clearable`, `placeholder` (default "Seleccione"), `renderValue` (p. ej. un `Badge`).
   - `DateField`: `mode="date"` usa `date-value` (vacío → `""`); `nullable` usa el `formatDateValue` de `date-time-value` (vacío → `null`); `mode="datetime"` usa `date-time-value`. Pasa `minDate`/`maxDate`/`disabledRanges`/`enabledDaysOfWeek`.

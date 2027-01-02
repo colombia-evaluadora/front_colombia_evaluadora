@@ -6,16 +6,12 @@
  * - Con el modo offline en `off` (kill-switch) se DESREGISTRA el SW de la app
  *   (no el de MSW) y se borran sus caches; IndexedDB no se toca.
  * - `registerType: "prompt"`: la versión nueva queda en espera y se muestra un
- *   toast persistente con "Actualizar". Nunca se activa sola, y "Actualizar" no
+ *   banner persistente con "Actualizar". Nunca se activa sola, y "Actualizar" no
  *   aplica mientras haya una sincronización en curso (`isSyncInProgress`).
  */
-import { toast } from "sonner"
 import { env } from "@/config/env"
 import { getOfflineMode, resolveOfflineMode } from "@/lib/offline/offline-mode"
 
-const UPDATE_TOAST_ID = "sw-update"
-const UPDATE_MESSAGE = "Hay una nueva versión de Colombia Evaluadora."
-const WAIT_SYNC_MESSAGE = "Termina de sincronizar para actualizar"
 /** Revisa si hay una versión nueva cada hora en pestañas que quedan abiertas. */
 const UPDATE_CHECK_MS = 60 * 60 * 1000
 
@@ -47,30 +43,34 @@ export function notifySyncIdle() {
   }
 }
 
-function showUpdateToast() {
-  toast.info(UPDATE_MESSAGE, {
-    id: UPDATE_TOAST_ID,
-    duration: Number.POSITIVE_INFINITY,
-    dismissible: false,
-    action: {
-      label: "Actualizar",
-      onClick: (event) => {
-        if (isSyncInProgress()) {
-          // Sonner cierra el toast al hacer clic: se impide y se avisa.
-          event.preventDefault()
-          updateDeferred = true
-          toast.info(UPDATE_MESSAGE, {
-            id: UPDATE_TOAST_ID,
-            description: WAIT_SYNC_MESSAGE,
-            duration: Number.POSITIVE_INFINITY,
-            dismissible: false,
-          })
-          return
-        }
-        void applyUpdate?.()
-      },
-    },
-  })
+type VersionNueva = "ninguna" | "lista" | "esperando"
+
+let versionNueva: VersionNueva = "ninguna"
+const oyentes = new Set<() => void>()
+
+function cambiarVersionNueva(estado: VersionNueva) {
+  versionNueva = estado
+  for (const oyente of oyentes) oyente()
+}
+
+/** Lo lee `NewVersionBanner`. `esperando`: se aplica al terminar de sincronizar. */
+export const versionNuevaStore = {
+  get: () => versionNueva,
+  subscribe(oyente: () => void) {
+    oyentes.add(oyente)
+    return () => {
+      oyentes.delete(oyente)
+    }
+  },
+}
+
+export function actualizarVersion() {
+  if (isSyncInProgress()) {
+    updateDeferred = true
+    cambiarVersionNueva("esperando")
+    return
+  }
+  void applyUpdate?.()
 }
 
 /** Desregistra el SW de la PWA (deja el de MSW) y borra sus caches. */
@@ -102,7 +102,7 @@ export async function setupServiceWorker() {
     }
     const { registerSW } = await import("virtual:pwa-register")
     const updateSW = registerSW({
-      onNeedRefresh: showUpdateToast,
+      onNeedRefresh: () => cambiarVersionNueva("lista"),
       onRegisteredSW(_url, registration) {
         if (!registration) return
         setInterval(() => {

@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { isAxiosError } from "axios"
-import { toast } from "sonner"
 
+import { avisar } from "@/lib/avisar"
 import { NoticeBanner } from "@/components/notice/notice-banner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -113,10 +113,10 @@ export function ResultadoInscripcion({
     onActualizada(nueva)
   }
 
-  // Un error de axios ya lo muestra el toast global; el de código vencido lo lanzamos nosotros.
+  // Un error de axios ya lo muestra el aviso general; el de código vencido lo lanzamos nosotros.
   async function ejecutar(accion: (c: CredencialesConsulta) => Promise<InscripcionConsulta>) {
     if (!credenciales) {
-      toast.error("Vuelva a consultar la inscripción.")
+      avisar("Vuelva a consultar la inscripción.", { variant: "error" })
       return false
     }
     setTrabajando(true)
@@ -124,7 +124,7 @@ export function ResultadoInscripcion({
       actualizar(await accion(credenciales))
       return true
     } catch (error) {
-      if (!isAxiosError(error)) toast.error(error instanceof Error ? error.message : String(error))
+      if (!isAxiosError(error)) avisar(error instanceof Error ? error.message : String(error), { variant: "error" })
       return false
     } finally {
       setTrabajando(false)

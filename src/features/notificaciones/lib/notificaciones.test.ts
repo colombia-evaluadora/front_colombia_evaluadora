@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { preferenciasFormSchema } from "@/features/notificaciones/api/schema"
 import { notificacionesSearchSchema } from "@/features/notificaciones/api/schema"
+import { esDeEstaApp } from "@/features/notificaciones/lib/aviso-emergente"
 import { toNotificacion } from "@/features/notificaciones/api/query/use-notificaciones-query"
 import { toPreferenciasPayload } from "@/features/notificaciones/api/mutations/update-preferencias"
 import { agruparPorDia, etiquetaDia, fechaCorta } from "@/features/notificaciones/lib/agrupar-por-dia"
@@ -131,5 +132,14 @@ describe("tituloNotificacion", () => {
     expect(tituloNotificacion({ tipo: "CHAT_MENSAJE", titulo: "te escribió", actores: ["Ana", "Luis"], conteo: 3 })).toBe(
       "Ana y 2 más: te escribió",
     )
+  })
+})
+
+describe("esDeEstaApp", () => {
+  it("ignora lo de otras aplicaciones y deja pasar el evento que no dice de cuál es", () => {
+    expect(esDeEstaApp({ id: "1", apps: ["COLOMBIA-EVALUADORA", "TERRITORIAL"] })).toBe(true)
+    expect(esDeEstaApp({ id: "1", apps: ["LICENCIAS"] })).toBe(false)
+    expect(esDeEstaApp({ id: "1" })).toBe(true)
+    expect(esDeEstaApp(null)).toBe(true)
   })
 })

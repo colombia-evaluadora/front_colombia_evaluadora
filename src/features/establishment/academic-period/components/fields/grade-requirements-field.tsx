@@ -173,7 +173,7 @@ export function GradeRequirementsField({
                 if (renaming && savedId === renaming.id) {
                   return (
                     <li key={row.key} className="flex items-center gap-2 px-3 py-1">
-                      <Input placeholder="Agregar"
+                      <Input variant="outlined" placeholder="Agregar"
                         aria-label={`Nuevo nombre de ${row.label}`}
                         maxLength={80}
                         value={renaming.value}

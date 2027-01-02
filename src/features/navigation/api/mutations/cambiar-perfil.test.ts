@@ -5,12 +5,15 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 const location = { pathname: "/app/inicio", href: "/app/inicio" }
 vi.stubGlobal("window", { location })
-const { toastError, toastInfo, reconnect } = vi.hoisted(() => ({
-  toastError: vi.fn(),
-  toastInfo: vi.fn(),
+const { avisoError, avisoInfo, reconnect } = vi.hoisted(() => ({
+  avisoError: vi.fn(),
+  avisoInfo: vi.fn(),
   reconnect: vi.fn(),
 }))
-vi.mock("sonner", () => ({ toast: { error: toastError, info: toastInfo } }))
+vi.mock("@/lib/avisar", () => ({
+  avisarErrorGeneral: avisoError,
+  avisar: (mensaje: string, { variant }: { variant: string }) => (variant === "error" ? avisoError : avisoInfo)(mensaje),
+}))
 vi.mock("@/lib/realtime", () => ({ reconnectRealtime: reconnect, stopRealtime: vi.fn() }))
 
 const { api, setAuthToken, getAuthToken, refreshAccessToken, __resetAuthRefreshForTests } = await import("@/lib/api-client")
@@ -37,7 +40,7 @@ beforeEach(() => {
   setAuthToken(null)
   setAuthToken(token("FUNCIONARIO"))
   queryClient = new QueryClient()
-  for (const f of [toastError, toastInfo, reconnect, irA]) f.mockReset()
+  for (const f of [avisoError, avisoInfo, reconnect, irA]) f.mockReset()
   location.href = location.pathname
   server.use(http.post(`${BASE}/eval-col/acceso/perfil`, () => HttpResponse.json({ rows: [] })))
 })
@@ -102,14 +105,14 @@ describe("cambiarPerfil", () => {
     expect(queryClient.getQueryData(["comunicaciones", "canales"])).toEqual(["chat de docentes"])
     expect(irA).not.toHaveBeenCalled()
     expect(reconnect).not.toHaveBeenCalled()
-    expect(toastError.mock.calls).toEqual([[mensaje]])
+    expect(avisoError.mock.calls).toEqual([[mensaje]])
   })
 
   it("un token sin el perfil cuenta como fallo", async () => {
     responde(200, { token: token() })
     await cambiarPerfil(queryClient, EMAIL, "ACUDIENTE", irA)
     expect(perfilActivo()).toBe("FUNCIONARIO")
-    expect(toastError).toHaveBeenCalledTimes(1)
+    expect(avisoError).toHaveBeenCalledTimes(1)
   })
 
   it("401: la sesión venció, va al login", async () => {
@@ -159,7 +162,7 @@ describe("perfil cambiado desde otra pestaña", () => {
     expect(perfilActivo()).toBe("ACUDIENTE")
     expect(queryClient.getQueryData(["comunicaciones", "canales"])).toBeUndefined()
     expect(reconnect).toHaveBeenCalledTimes(1)
-    expect(toastInfo).toHaveBeenCalledTimes(1)
+    expect(avisoInfo).toHaveBeenCalledTimes(1)
   })
 
   it("un refresh normal de otra pestaña o de otra cuenta no toca nada", async () => {

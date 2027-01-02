@@ -1,9 +1,9 @@
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { SignOutIcon, SpinnerIcon } from "@/components/ui/icons"
 import { paths } from "@/config/paths"
 import { getErrorMessage } from "@/lib/api-client"
+import { avisar } from "@/lib/avisar"
 import { useLogout } from "@/lib/auth"
 
 /**
@@ -25,7 +25,7 @@ export function CerrarSesionButton({
   const logout = useLogout({
     mutationConfig: {
       onSuccess: () => window.location.assign(paths.auth.login.path),
-      onError: (error) => toast.error(getErrorMessage(error)),
+      onError: (error) => avisar(getErrorMessage(error), { variant: "error" }),
     },
   })
 

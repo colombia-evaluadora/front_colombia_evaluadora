@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
-import { NOTIFICACIONES_ENDPOINTS } from "@/features/notificaciones/api/endpoints"
+import { DE_ESTA_APP, NOTIFICACIONES_ENDPOINTS } from "@/features/notificaciones/api/endpoints"
 import { preferenciasQueryKey } from "@/features/notificaciones/api/query/use-preferencias-query"
 import type { PreferenciasFormValues } from "@/features/notificaciones/api/schema"
 import type { PreferenciasPayload } from "@/features/notificaciones/api/types"
@@ -25,7 +25,7 @@ export function toPreferenciasPayload(values: PreferenciasFormValues): Preferenc
 }
 
 export async function updatePreferencias(values: PreferenciasFormValues): Promise<void> {
-  await api.put(NOTIFICACIONES_ENDPOINTS.preferencias(), toPreferenciasPayload(values))
+  await api.put(NOTIFICACIONES_ENDPOINTS.preferencias(), toPreferenciasPayload(values), { params: DE_ESTA_APP })
 }
 
 export function useUpdatePreferencias({

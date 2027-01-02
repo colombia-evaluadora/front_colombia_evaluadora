@@ -3,13 +3,13 @@ import { useQuery } from "@tanstack/react-query"
 import { api } from "@/lib/api-client"
 import { realtimeEnabled } from "@/lib/realtime"
 import { offlineMeta, TTL_OFFLINE } from "@/lib/offline/query-meta"
-import { NOTIFICACIONES_ENDPOINTS } from "@/features/notificaciones/api/endpoints"
+import { DE_ESTA_APP, NOTIFICACIONES_ENDPOINTS } from "@/features/notificaciones/api/endpoints"
 import type { ContadorRow } from "@/features/notificaciones/api/types"
 
 export const contadorQueryKey = ["notificaciones", "contador"] as const
 
 export async function fetchContador(): Promise<number> {
-  const row = await api.get<ContadorRow>(NOTIFICACIONES_ENDPOINTS.contador())
+  const row = await api.get<ContadorRow>(NOTIFICACIONES_ENDPOINTS.contador(), { params: DE_ESTA_APP })
   return Number(row?.no_leidas ?? 0)
 }
 

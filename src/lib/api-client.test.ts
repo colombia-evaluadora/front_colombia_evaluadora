@@ -6,8 +6,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 const location = { pathname: "/app/planeador/actividades", href: "/app/planeador/actividades" }
 vi.stubGlobal("window", { location })
 
-const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
-vi.mock("sonner", () => ({ toast: { error: toastError } }))
+const { avisoError } = vi.hoisted(() => ({ avisoError: vi.fn() }))
+vi.mock("@/lib/avisar", () => ({ avisar: vi.fn(), avisarErrorGeneral: avisoError }))
 
 const {
   api,
@@ -18,7 +18,6 @@ const {
   finishLogout,
   endSession,
   setPrepareRequestScope,
-  SESSION_TOAST_ID,
 } = await import("@/lib/api-client")
 const { getUser } = await import("@/lib/auth")
 const { NetworkSessionError } = await import("@/lib/network-error")
@@ -33,7 +32,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: "error" }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 beforeEach(() => {
-  toastError.mockClear()
+  avisoError.mockClear()
   __resetConnectivityForTests()
   vi.restoreAllMocks()
   location.href = location.pathname
@@ -83,10 +82,10 @@ describe("interceptor de respuesta", () => {
     expect(queryClient.getQueryData(["algo"])).toBe(1)
     expect(location.href).toBe(location.pathname)
     expect(connectivityStore.getState().status).toBe("degraded")
-    expect(toastError).not.toHaveBeenCalled()
+    expect(avisoError).not.toHaveBeenCalled()
   })
 
-  it("un timeout no tostea y pasa a degraded", async () => {
+  it("un timeout no avisa y pasa a degraded", async () => {
     server.use(
       http.get(`${BASE}/eval-col/lenta`, async () => {
         await delay("infinite")
@@ -97,17 +96,17 @@ describe("interceptor de respuesta", () => {
       code: "ECONNABORTED",
     })
     expect(connectivityStore.getState().status).toBe("degraded")
-    expect(toastError).not.toHaveBeenCalled()
+    expect(avisoError).not.toHaveBeenCalled()
   })
 
-  it("un 409 de negocio sí tostea y no degrada", async () => {
+  it("un 409 de negocio sí avisa y no degrada", async () => {
     server.use(
       http.post(`${BASE}/eval-col/x`, () =>
         HttpResponse.json({ message: "Conflict: ERROR: ya existe" }, { status: 409 }),
       ),
     )
     await expect(api.post("/eval-col/x")).rejects.toBeTruthy()
-    expect(toastError).toHaveBeenCalledWith("ya existe")
+    expect(avisoError).toHaveBeenCalledWith("ya existe")
     expect(connectivityStore.getState().status).toBe("online")
   })
 })
@@ -117,7 +116,7 @@ it("un 503 del gateway reporta reason server", async () => {
   await expect(api.get("/eval-col/caido")).rejects.toBeTruthy()
   await expect(api.get("/eval-col/caido")).rejects.toBeTruthy()
   expect(connectivityStore.getState()).toMatchObject({ status: "degraded", reason: "server" })
-  expect(toastError).not.toHaveBeenCalled()
+  expect(avisoError).not.toHaveBeenCalled()
 })
 
 describe("Idempotency-Key", () => {
@@ -231,7 +230,7 @@ describe("refresh de sesión single-flight", () => {
     )
     await expect(api.get("/eval-col/mio")).resolves.toEqual({ ok: true })
     expect(refresh.n).toBe(1)
-    expect(toastError).not.toHaveBeenCalled()
+    expect(avisoError).not.toHaveBeenCalled()
   })
 
   it("getUser() concurrente con la revalidación de un 403 comparte el mismo refresh", async () => {
@@ -299,7 +298,7 @@ describe("fin de sesión: nada sale con el token viejo", () => {
     setAuthToken(null)
     await expect(api.get("/eval-col/planeador/x")).rejects.toMatchObject({ code: "ERR_CANCELED" })
     expect(llegaron).toEqual([])
-    expect(toastError).not.toHaveBeenCalled()
+    expect(avisoError).not.toHaveBeenCalled()
     // Un login nuevo reabre la sesión.
     setAuthToken("otro")
     await expect(api.get("/eval-col/ok")).resolves.toEqual({})
@@ -315,20 +314,7 @@ describe("fin de sesión: nada sale con el token viejo", () => {
     finishLogout()
   })
 
-  it("el toast de sesión inválida usa siempre el mismo id (no se apila)", async () => {
-    // En /login un 401 no cierra sesión: antes salía un toast por request.
-    location.pathname = "/login"
-    try {
-      server.use(http.get(`${BASE}/eval-col/q`, () => new HttpResponse(null, { status: 401 })))
-      await Promise.allSettled([api.get("/eval-col/q"), api.get("/eval-col/q"), api.get("/eval-col/q")])
-      expect(toastError).toHaveBeenCalled()
-      for (const call of toastError.mock.calls) expect(call[1]).toEqual({ id: SESSION_TOAST_ID })
-    } finally {
-      location.pathname = "/app/planeador/actividades"
-    }
-  })
-
-  it("las lecturas de Preparar van en segundo plano: sin toast ni redirect ante 401", async () => {
+  it("las lecturas de Preparar van en segundo plano: sin aviso ni redirect ante 401", async () => {
     setAuthToken("tok")
     server.use(
       http.get(`${BASE}/eval-col/prep`, () => new HttpResponse(null, { status: 401 })),
@@ -340,7 +326,7 @@ describe("fin de sesión: nada sale con el token viejo", () => {
     } finally {
       setPrepareRequestScope(false)
     }
-    expect(toastError).not.toHaveBeenCalled()
+    expect(avisoError).not.toHaveBeenCalled()
     expect(location.href).toBe(location.pathname)
   })
 
@@ -363,14 +349,14 @@ describe("fin de sesión: nada sale con el token viejo", () => {
     expect(vistos).toEqual(["S", null])
   })
 
-  it("sesión vencida: un solo cierre, sin toasts, y lo demás queda cancelado", async () => {
+  it("sesión vencida: un solo cierre, sin avisos, y lo demás queda cancelado", async () => {
     setAuthToken("tok")
     server.use(
       http.get(`${BASE}/eval-col/v`, () => new HttpResponse(null, { status: 401 })),
       http.post(`${BASE}/auth/refresh`, () => new HttpResponse(null, { status: 401 })),
     )
     await Promise.allSettled([api.get("/eval-col/v"), api.get("/eval-col/v"), api.get("/eval-col/v")])
-    expect(toastError).not.toHaveBeenCalled()
+    expect(avisoError).not.toHaveBeenCalled()
     expect(location.href).toContain("/login")
     await expect(api.get("/eval-col/v")).rejects.toMatchObject({ code: "ERR_CANCELED" })
     endSession("expired")

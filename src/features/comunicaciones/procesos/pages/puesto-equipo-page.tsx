@@ -116,6 +116,7 @@ function Activar({ aviso, onActivado }: { aviso: string | null; onActivado: (tok
           </div>
         )}
         <Input
+          variant="outlined"
           id="codigo-equipo"
           aria-label="Código de activación"
           autoComplete="off"

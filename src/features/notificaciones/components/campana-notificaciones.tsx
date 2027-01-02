@@ -136,7 +136,6 @@ export function CampanaNotificaciones() {
               color="primary"
               className="rounded-full border-primary-stroke font-medium tracking-normal text-foreground"
             >
-              <span aria-hidden className="size-1.5 rounded-full bg-primary" />
               {etiqueta} sin leer
             </Badge>
           )}

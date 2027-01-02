@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { avisar } from "@/lib/avisar"
 import { MarcaPendientes } from "@/components/marca-pendientes"
 import { NotaObligatorios } from "@/components/nota-obligatorios"
 
@@ -15,7 +16,6 @@ import { VerificacionAspirante } from "@/features/coverage/inscripcion-reservas/
 import { useCargaRegistrada } from "@/features/coverage/shared/hooks/use-carga-registrada"
 import { Badge } from "@/components/ui/badge"
 import { useNavigate } from "@tanstack/react-router"
-import { toast } from "sonner"
 
 import { ImageUploadField } from "@/components/image-upload-field"
 import { MarcoOpciones } from "@/components/marco-opciones"
@@ -529,7 +529,7 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
   function guardar() {
     setIntentado(true)
     if (!valido) {
-      toast.error("Complete los campos obligatorios de las secciones con pendientes.")
+      avisar("Complete los campos obligatorios de las secciones con pendientes.", { variant: "error" })
       verPendientes()
       return
     }
@@ -545,11 +545,11 @@ function InscripcionForm({ inscripcion }: { inscripcion: InscripcionDetalle | nu
       documentoHermano: hermano.tiene ? hermano.documento.trim() : null,
       autorizaDatos: autoriza,
     }
-    const onError = (e: unknown) => toast.error(getErrorMessage(e))
+    const onError = (e: unknown) => avisar(getErrorMessage(e), { variant: "error" })
     if (inscripcion) {
       editarMut.mutate(input, {
         onSuccess: () => {
-          toast.success(`Se guardó la inscripción ${inscripcion.numeroInscripcion}.`)
+          avisar(`Se guardó la inscripción ${inscripcion.numeroInscripcion}.`)
           volver()
         },
         onError,

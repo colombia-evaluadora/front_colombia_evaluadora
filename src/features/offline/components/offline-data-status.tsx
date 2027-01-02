@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } 
 import { formatDistanceToNowStrict } from "date-fns"
 import { es } from "date-fns/locale"
 import { useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
 
+import { avisar } from "@/lib/avisar"
 import {
   BACKGROUND_TOAST,
   PrepareFailedList,
@@ -59,29 +59,29 @@ function useCompletionToast(snapshot: PrepareSnapshot, onDetails: () => void) {
     const antes = prev.current
     prev.current = snapshot
     if (!antes.running || snapshot.running) return
-    const avisar = antes.origin === "manual" || antes.firstRun
+    const pedida = antes.origin === "manual" || antes.firstRun
     switch (snapshot.lastOutcome) {
       case "ok":
-        if (avisar) toast.success("Listo. Este equipo puede usarse sin conexión.")
+        if (pedida) avisar("Listo. Este equipo puede usarse sin conexión.")
         break
       case "parcial":
-        toast.warning(failedCountText(snapshot.failed.length), {
-          description: "Lo demás quedó guardado.",
+        avisar(`${failedCountText(snapshot.failed.length)} Lo demás quedó guardado.`, {
+          variant: "warning",
           action: { label: "Ver detalles", onClick: onDetails },
-          duration: 15_000,
+          autoCloseMs: 15_000,
         })
         break
       case "sin-conexion":
-        if (avisar)
-          toast.error('Preparación detenida sin conexión. Usa "Continuar" cuando vuelva la red.')
+        if (pedida)
+          avisar('Preparación detenida sin conexión. Usa "Continuar" cuando vuelva la red.', { variant: "error" })
         break
       case "sin-espacio":
-        toast.error("No se terminó de preparar: el almacenamiento del equipo está casi lleno.")
+        avisar("No se terminó de preparar: el almacenamiento del equipo está casi lleno.", { variant: "error" })
         break
       case "cancelada":
-        toast.info("Preparación cancelada. Lo descargado quedó guardado.")
+        avisar("Preparación cancelada. Lo descargado quedó guardado.", { variant: "info" })
         break
-      // "sesion": se cerró o venció la sesión. Sin toast: la persona va a
+      // "sesion": se cerró o venció la sesión. Sin aviso: la persona va a
       // /login y el diálogo muestra "detenida: sesión" al volver.
     }
   }, [snapshot, onDetails])
@@ -254,7 +254,7 @@ export function OfflineDataStatus() {
                 disabled={onlineOnly.disabled}
                 onClick={() => {
                   void retryFailedPrepare(queryClient)
-                  toast.info(BACKGROUND_TOAST)
+                  avisar(BACKGROUND_TOAST, { variant: "info" })
                   setPopoverOpen(false)
                 }}
               >

@@ -1,7 +1,7 @@
 import type { Query, QueryClient } from "@tanstack/react-query"
 import type { AnyRouter } from "@tanstack/react-router"
-import { toast } from "sonner"
 
+import { avisar } from "@/lib/avisar"
 import { paths } from "@/config/paths"
 import { navigationKeys } from "@/features/navigation/api/query-keys"
 import { PERFIL_LABEL, type Perfil } from "@/features/navigation/lib/perfil"
@@ -50,7 +50,7 @@ export function seguirPerfilDeSesion(queryClient: QueryClient, router: AnyRouter
     const ruta = router.state.location.pathname as string
     const enApp = ruta.startsWith(paths.app.root.getHref()) || ruta === paths.auth.elegirPerfil.path
     const nombre = PERFIL_LABEL[actual.perfil as Perfil]
-    if (enApp && nombre) toast.info(`Ahora está en el perfil ${nombre}. Se cambió desde otra pestaña.`, { id: "perfil-cambiado" })
+    if (enApp && nombre) avisar(`Ahora está en el perfil ${nombre}. Se cambió desde otra pestaña.`, { variant: "info" })
     void aplicarPerfilDelToken(queryClient, actual.perfil, () =>
       enApp ? router.navigate({ to: paths.app.root.getHref(), ignoreBlocker: true }) : undefined,
     )

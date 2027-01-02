@@ -2,7 +2,7 @@ import { TTL_OFFLINE, offlineMeta } from "@/lib/offline/query-meta"
 import { useQuery } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
-import { NOTIFICACIONES_ENDPOINTS } from "@/features/notificaciones/api/endpoints"
+import { DE_ESTA_APP, NOTIFICACIONES_ENDPOINTS } from "@/features/notificaciones/api/endpoints"
 import type { Preferencias, PreferenciasRow } from "@/features/notificaciones/api/types"
 
 export const preferenciasQueryKey = ["notificaciones", "preferencias"] as const
@@ -33,7 +33,7 @@ export const toPreferencias = (row: PreferenciasRow): Preferencias => {
 }
 
 export async function fetchPreferencias(): Promise<Preferencias> {
-  return toPreferencias(await api.get<PreferenciasRow>(NOTIFICACIONES_ENDPOINTS.preferencias()))
+  return toPreferencias(await api.get<PreferenciasRow>(NOTIFICACIONES_ENDPOINTS.preferencias(), { params: DE_ESTA_APP }))
 }
 
 export function usePreferenciasQuery() {

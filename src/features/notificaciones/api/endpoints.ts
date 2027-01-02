@@ -10,6 +10,9 @@ import { apiPath } from "@/lib/api-routes"
  */
 export const NOTIFICACIONES_API_PREFIX = ""
 
+/** La bandeja es una por persona; cada aplicación pide, cuenta y configura solo lo suyo. */
+export const DE_ESTA_APP = { app: "COLOMBIA-EVALUADORA" } as const
+
 const ruta = (path: string) => apiPath(path, path, NOTIFICACIONES_API_PREFIX)
 
 export const NOTIFICACIONES_ENDPOINTS = {

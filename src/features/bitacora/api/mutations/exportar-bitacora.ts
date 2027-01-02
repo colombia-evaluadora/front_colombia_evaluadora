@@ -1,5 +1,5 @@
-import { toast } from "sonner"
 
+import { avisar } from "@/lib/avisar"
 import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
 import { AUDIT_API_PREFIX } from "@/lib/api-routes"
@@ -76,7 +76,7 @@ async function exportar(
         FILTROS: JSON.stringify(reporte.filters),
         FILAS: String(resultado.filas ?? 0),
       })
-      .catch(() => toast.warning("La descarga se hizo, pero no se pudo registrar la exportación en la Bitácora."))
+      .catch(() => avisar("La descarga se hizo, pero no se pudo registrar la exportación en la Bitácora.", { variant: "warning" }))
   }
   return resultado
 }

@@ -1,5 +1,7 @@
 import { VaultGate } from "@/components/offline/vault-gate"
 import { UpdateRequiredBanner } from "@/components/offline/update-required-banner"
+import { NewVersionBanner } from "@/components/offline/new-version-banner"
+import { NoticeOutlet } from "@/components/notice/notice-context"
 import { StorageWarningBanner } from "@/components/offline/storage-warning-banner"
 import { Outlet } from "@tanstack/react-router"
 
@@ -75,7 +77,15 @@ export function ProtectedLayout() {
           <OfflineBanner />
           <FirstPrepareBanner />
           <UpdateRequiredBanner />
+          <NewVersionBanner />
           <StorageWarningBanner />
+        </div>
+        {/* Aviso de las pantallas sin barra propia: pegajoso, para verlo también con la página desplazada. */}
+        <div
+          data-slot="app-aviso"
+          className="sticky top-14 z-30 flex flex-col bg-sidebar has-[>*:not(:empty)]:pt-3"
+        >
+          <NoticeOutlet className="mr-4 mb-3 max-md:ml-4" />
         </div>
         <AutoPrepareRunner />
         <DetectorInactividad />

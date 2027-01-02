@@ -2,12 +2,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
 import type { MutationConfig } from "@/lib/react-query"
-import { NOTIFICACIONES_ENDPOINTS } from "@/features/notificaciones/api/endpoints"
+import { DE_ESTA_APP, NOTIFICACIONES_ENDPOINTS } from "@/features/notificaciones/api/endpoints"
 import type { CategoriaNotificacion } from "@/features/notificaciones/api/types"
 
 /** `POST /notificaciones/leer-todas { categoria? }`; sin categoría marca todas. */
 export async function marcarTodasLeidas({ categoria }: { categoria?: CategoriaNotificacion } = {}): Promise<void> {
-  await api.post(NOTIFICACIONES_ENDPOINTS.leerTodas(), categoria ? { categoria } : {})
+  await api.post(NOTIFICACIONES_ENDPOINTS.leerTodas(), categoria ? { categoria } : {}, { params: DE_ESTA_APP })
 }
 
 export function useMarcarTodasLeidas({

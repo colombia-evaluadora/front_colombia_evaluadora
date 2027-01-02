@@ -1,6 +1,7 @@
 import { RouterContextProvider, Matches, HeadContent, Scripts } from "@tanstack/react-router"
 import { QueryClientProvider } from "@tanstack/react-query"
 
+import { NoticeProvider } from "@/components/notice/notice-context"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -36,7 +37,9 @@ export function AppProvider() {
         <TooltipProvider>
           <RouterContextProvider router={router}>
             <HeadContent />
-            <Matches />
+            <NoticeProvider raiz>
+              <Matches />
+            </NoticeProvider>
             <Scripts />
           </RouterContextProvider>
           <Toaster />

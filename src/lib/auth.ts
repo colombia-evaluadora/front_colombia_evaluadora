@@ -15,6 +15,7 @@ import {
 } from "@/lib/api-client"
 import { sesionDelToken, toAuthUser, toAuthUserFromToken, type AuthUser } from "@/lib/auth-mapper"
 import { publishRefreshedToken } from "@/lib/auth-refresh-coordination"
+import { avisar } from "@/lib/avisar"
 import { captchaHeaders } from "@/lib/captcha"
 import { paths } from "@/config/paths"
 import { env } from "@/config/env"
@@ -50,7 +51,6 @@ import { deleteDeviceToken } from "@/lib/offline/device-token"
 import { configureOutbox, isSyncing, startOutbox, syncNow } from "@/lib/offline/outbox/engine"
 import { notifySyncIdle, setSyncInProgressProbe } from "@/lib/offline/sw-update"
 import { getOutboxUser, outboxStore, setOutboxUser } from "@/lib/offline/outbox/store"
-import { toast } from "sonner"
 import type { MutationConfig } from "@/lib/react-query"
 import { toEmailInput } from "@/lib/text-input"
 import type { AuthResponse } from "@/types/api"
@@ -317,7 +317,7 @@ async function onOnlineAuthenticated(queryClient: QueryClient, user: AuthUser) {
     await unlockDeviceSession(user.id).catch(() => undefined)
     await setOutboxUser(user.id)
     const pendientes = outboxStore.getSummary().total
-    if (pendientes > 0) toast.info(`Tienes ${pendientes} cambios guardados de una sesión anterior. Sincronizando…`)
+    if (pendientes > 0) avisar(`Tienes ${pendientes} cambios guardados de una sesión anterior. Sincronizando…`, { variant: "info" })
     void syncNow()
     // Estado del equipo (revocado / borrado remoto) y alta si es personal.
     void reconcileDevice(user.id)

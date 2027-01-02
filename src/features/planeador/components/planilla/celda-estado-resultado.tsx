@@ -59,7 +59,7 @@ export function CeldaEstadoResultado({ estado, disabled, motivoBloqueo, onCambia
           if (v === "NO_PRESENTO" || v === SIN_ESTADO) onCambiar(v)
         }}
       >
-        <SelectTrigger className="min-w-36" aria-label="Estado del resultado">
+        <SelectTrigger variant="outlined" className="min-w-36" aria-label="Estado del resultado">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -97,7 +97,7 @@ export function CeldaEstadoResultado({ estado, disabled, motivoBloqueo, onCambia
             onCambiar(v as EstadoEscribible)
           }}
         >
-          <SelectTrigger className="min-w-32" aria-label="Justificación de la ausencia" aria-required>
+          <SelectTrigger variant="outlined" className="min-w-32" aria-label="Justificación de la ausencia" aria-required>
             <SelectValue placeholder="Seleccione *" />
           </SelectTrigger>
           <SelectContent>

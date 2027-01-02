@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
-import { toast } from "sonner"
 import { z } from "zod"
 
+import { avisar } from "@/lib/avisar"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -56,7 +56,7 @@ export function AdmitirDialog({
       [...opciones].sort((a, b) => a.posicion - b.posicion).map((o) => o.id),
       {
         onSuccess: (r) => {
-          toast.success(
+          avisar(
             r.enListaEspera
               ? `Se admitieron ${r.admitidas} y ${r.enListaEspera} quedaron en lista de espera.`
               : `Se admitieron ${plural(r.admitidas)}.`,
@@ -64,7 +64,7 @@ export function AdmitirDialog({
           onOpenChange(false)
           onDone?.()
         },
-        onError: (e) => toast.error(getErrorMessage(e)),
+        onError: (e) => avisar(getErrorMessage(e), { variant: "error" }),
       },
     )
   }
@@ -174,13 +174,13 @@ function NoAdmitirContenido({ opciones, onOpenChange, onDone }: AccionProps) {
         { ids: opciones.map((o) => o.id), motivo: value.motivo },
         {
           onSuccess: () => {
-            toast.success(
+            avisar(
               n === 1 ? "La opción quedó No admitida." : `${n} opciones quedaron No admitidas.`,
             )
             onOpenChange(false)
             onDone?.()
           },
-          onError: (e) => toast.error(getErrorMessage(e)),
+          onError: (e) => avisar(getErrorMessage(e), { variant: "error" }),
         },
       ),
   })
@@ -268,12 +268,12 @@ export function AnularInscripcionDialog({
         { id: inscripcion?.id ?? "", motivo: value.motivo },
         {
           onSuccess: () => {
-            toast.success(`Se anuló la inscripción ${inscripcion?.numeroInscripcion ?? ""}.`)
+            avisar(`Se anuló la inscripción ${inscripcion?.numeroInscripcion ?? ""}.`)
             form.reset()
             onOpenChange(false)
             onDone?.()
           },
-          onError: (e) => toast.error(getErrorMessage(e)),
+          onError: (e) => avisar(getErrorMessage(e), { variant: "error" }),
         },
       ),
   })

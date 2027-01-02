@@ -2,8 +2,8 @@ import { useState, useSyncExternalStore } from "react"
 import { format, isToday } from "date-fns"
 import { es } from "date-fns/locale"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
 
+import { avisar } from "@/lib/avisar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -400,13 +400,13 @@ export function PrepareOfflineDialog({
       resume: reanudable && !forzar,
       force: forzar,
     })
-    toast.info(BACKGROUND_TOAST)
+    avisar(BACKGROUND_TOAST, { variant: "info" })
     onOpenChange(false)
   }
 
   function reintentar() {
     void retryFailedPrepare(queryClient)
-    toast.info(BACKGROUND_TOAST)
+    avisar(BACKGROUND_TOAST, { variant: "info" })
     onOpenChange(false)
   }
 

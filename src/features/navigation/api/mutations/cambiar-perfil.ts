@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query"
 import Axios from "axios"
-import { toast } from "sonner"
 
+import { avisar } from "@/lib/avisar"
 import { registrarPerfil } from "@/features/navigation/api/mutations/registrar-perfil"
 import { aplicarPerfilDelToken, fijarPerfilEnServidor } from "@/features/navigation/lib/aplicar-perfil"
 import { recordarUltimoPerfil, type Perfil } from "@/features/navigation/lib/perfil"
@@ -27,7 +27,7 @@ export async function cambiarPerfil(queryClient: QueryClient, email: string, per
     await fijarPerfilEnServidor(perfil)
   } catch (error) {
     if (Axios.isAxiosError(error) && error.response?.status === 401) cerrarSesionVencida()
-    else toast.error(mensajeDeError(error))
+    else avisar(mensajeDeError(error), { variant: "error" })
     return
   }
   recordarUltimoPerfil(email, perfil)

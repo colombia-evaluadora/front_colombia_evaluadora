@@ -40,6 +40,7 @@ export function SelectorEstudiantePortal() {
         }}
       >
         <SelectTrigger
+          variant="outlined"
           id="portal-estudiante"
           size="sm"
           className="w-56 max-w-full lg:w-72"
