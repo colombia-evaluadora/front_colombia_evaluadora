@@ -811,7 +811,7 @@ function AddMatriculaPageContent() {
           onOpenChange={(open) => !open && cerrarHomologacion(SIN_HOMOLOGAR)}
           onHomologated={({ notasHomologadas, pendientes }) =>
             cerrarHomologacion(
-              `Se homologaron ${notasHomologadas} notas del traslado` +
+              (notasHomologadas === 1 ? "Se homologó 1 nota del traslado" : `Se homologaron ${notasHomologadas} notas del traslado`) +
                 (pendientes > 0 ? `; ${pendientes} quedan pendientes por nivelación.` : "."),
             )
           }

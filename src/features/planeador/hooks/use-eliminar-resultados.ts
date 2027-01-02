@@ -55,8 +55,8 @@ export function useEliminarResultados(actividadId: number) {
         setObjetivo(null)
         notify(
           result.solicitudes > 0
-            ? `${result.solicitudes} correcciones quedaron pendientes de la aprobación del Supervisor de sede.`
-            : `Se eliminaron ${result.eliminados} resultados.`,
+            ? `${result.solicitudes === 1 ? "1 corrección quedó pendiente" : `${result.solicitudes} correcciones quedaron pendientes`} de la aprobación del Supervisor de sede.`
+            : result.eliminados === 1 ? "Se eliminó 1 resultado." : `Se eliminaron ${result.eliminados} resultados.`,
         )
       },
       onError: (error) => alFallar(error),

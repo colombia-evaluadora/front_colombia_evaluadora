@@ -36,7 +36,7 @@ const ATENCION_ACU: TarjetaRow[] = [
     cifras: [cant(2, null)],
     lista: lista(2, [
       { texto: "Ana Ruiz · reserva por confirmar", detalle: "Hasta 15/11", fecha: "2026-11-15" },
-      { texto: "Tomás Ruiz · ventana de actualización abierta", detalle: "Hasta 30/11", fecha: "2026-11-30" },
+      { texto: "Tomás Ruiz · ventana de actualización abierta", detalle: "Hasta 27/11", fecha: "2026-11-27" },
     ]),
   }),
   tarjeta({
